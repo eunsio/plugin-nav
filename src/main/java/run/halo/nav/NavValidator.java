@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * 配置校验与规范化，规则与迁移前的 Go 版本保持一致。
+ * 配置校验与规范化：在保存前清理字段、补齐默认值并拒绝非法 URL、图片与超限数据。
  */
 public final class NavValidator {
 

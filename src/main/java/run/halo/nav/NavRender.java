@@ -22,7 +22,7 @@ import net.sourceforge.pinyin4j.format.HanyuPinyinVCharType;
 import org.springframework.stereotype.Component;
 
 /**
- * 前台页面、后台页面与导出 JSON 的渲染。页面模板来自原 Go 版本，仅把动态部分换成占位符，由本类填充。
+ * 前台页面、后台页面与导出 JSON 的渲染：把模板占位符替换为当前配置生成的 HTML。
  */
 @Component
 public class NavRender {

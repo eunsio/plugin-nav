@@ -22,7 +22,7 @@ import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
 
 /**
- * Console 端自定义 API（/apis/console.api.nav.halo.run/v1alpha1/**），路径与迁移前后台页面调用的 /api/* 一一对应。
+ * Console 端自定义 API（/apis/console.api.nav.halo.run/v1alpha1/**），供后台管理页读写配置与导出数据。
  * 鉴权交给 Halo：超级管理员或拥有本插件角色模板权限的用户可访问。
  */
 @Component

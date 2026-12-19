@@ -3,12 +3,12 @@
 [![Release](https://img.shields.io/github/v/release/eunsio/plugin-nav)](https://github.com/eunsio/plugin-nav/releases)
 [![License](https://img.shields.io/github/license/eunsio/plugin-nav)](LICENSE)
 
-把原 Go 版导航项目（`../navadmin`）改造成 Halo 2.27+ 插件：
+Halo 2.27+ 网址导航插件：把常用网址导航站搬进 Halo，站点、分类、搜索引擎与外观配置保存在 Halo 自定义模型中。
 
 - 前台导航页：`/nav`（公开访问）
-- 后台管理：Console 左侧菜单 **工具 → 网址导航**（内嵌原后台单页，路径 `/nav-admin`）
+- 后台管理：Console 左侧菜单 **工具 → 网址导航**（内嵌管理单页，路径 `/nav-admin`）
 - 数据存储：Halo 自定义模型 `nav.halo.run/v1alpha1 NavConfig` 的 `default` 对象
-- 首次启用时自动创建一份中性的预置配置（3 个分类、24 个常用站点、4 个搜索引擎），可在后台任意修改
+- 首次启用时自动创建一份中性预置配置（11 个分类、109 个常用站点、4 个搜索引擎），可在后台任意修改
 
 ## 构建
 
@@ -52,18 +52,17 @@ Console 内嵌后台（工具 → 网址导航）：
 
 > 如果 Console 左侧菜单里没看到「工具 → 网址导航」，把侧边栏向下滚动即可（它排在「系统」分组下面）。
 
-## 与原 Go 版的差异
+## 功能特性
 
-| 能力 | Go 版 (`navadmin`) | Halo 插件版 |
-|---|---|---|
-| 数据存储 | `data/site.json` + `.bak` 原子写 | Halo 自定义模型 `NavConfig`（`nav.halo.run/v1alpha1`） |
-| 登录 / 口令 | 独立口令 + 会话 Cookie | 不复用独立口令，使用 Halo 账号；具备权限的角色才可管理 |
-| 修改口令 | 后台「配置 → 修改口令」 | 已移除，请到 Halo 帐号设置修改密码 |
-| 退出登录 | 后台「退出」 | 已移除，使用 Console 自带退出 |
-| 发布静态页 | 写入 `public/index.html` | 前台由 Halo 实时渲染 `/nav`，无需发布；「导出 HTML」仍可按当前数据下载静态页 |
-| 后台入口 | `/admin` | Console 菜单「工具 → 网址导航」（iframe 内嵌 `/nav-admin`） |
-| 前台调色板 | 本机 `localStorage['nav-device-theme']` | 保持不变（仅影响本机） |
-| 分类/站点/引擎/Logo/页脚/拼音搜索/预览 | 全部保留 | 全部保留（页面模板与前端 JS 原样迁移） |
+| 能力 | 说明 |
+|---|---|
+| 数据存储 | Halo 自定义模型 `NavConfig`（`nav.halo.run/v1alpha1`），单个 `default` 对象 |
+| 登录与权限 | 复用 Halo 账号与角色模板 `plugin-nav-role-manage`，不引入独立口令与会话 |
+| 前台渲染 | 由 Halo 实时渲染 `/nav`，保存即生效，无需发布静态页；也可「导出 HTML」下载当前页面 |
+| 后台入口 | Console 菜单「工具 → 网址导航」（iframe 内嵌 `/nav-admin`），支持分类/站点/搜索引擎/Logo/页脚/页脚链接/数据导入导出 |
+| 搜索 | 多搜索引擎切换；站点支持名称、拼音全拼与首字母搜索（如 `xxt` → 学习通） |
+| 外观 | 深浅色与多套配色（本机 `localStorage['nav-device-theme']` 记忆）、时钟开关、网站 Logo |
+| 图标 | 站点首字徽标（默认统一风格）或自定义图标地址 / 本地图片；可选开启第三方 favicon.im 自动取图标（默认关闭） |
 
 ### 与市场已有导航插件的差异
 
@@ -112,9 +111,9 @@ spec:
   updatedAt, rev
 ```
 
-- 预置数据：`src/main/resources/extensions/nav-config.yaml`（由原 `navadmin/data/site.json` 转换；`faviconEnabled: false`）
+- 预置数据：`src/main/resources/extensions/nav-config.yaml`（11 个分类、109 个站点、`faviconEnabled: false`）
 - `faviconEnabled`（默认 `false`）：是否允许在未单独设置图标时，按站点域名向第三方服务 `favicon.im` 请求图标。详见下文「隐私说明」。
-- 校验规则：`NavValidator`（URL 仅允许 http/https，图片仅允许 http(s) 或 png/jpeg/webp/gif 的 data URI，长度上限等，与原 Go 版 `normalize()` 一致）
+- 校验规则：`NavValidator`（URL 仅允许 http/https，图片仅允许 http(s) 或 png/jpeg/webp/gif 的 data URI，名称/数量/图片大小有上限）
 - 备份 / 迁移：Console →「插件」→ 本插件详情页查看/编辑 `NavConfig` 对象，或用后台「导出 JSON」
 
 ## 目录结构
@@ -128,16 +127,16 @@ plugin-nav/
 │   ├── NavPlugin.java           # 插件入口：注册/注销 NavConfig Scheme
 │   ├── NavConfig.java           # 自定义模型（spec / settings / groups / items / engines）
 │   ├── NavConfigService.java    # ReactiveExtensionClient 读写 + 乐观锁 + 默认配置
-│   ├── NavValidator.java        # 校验与规范化（移植自 store.go）
-│   ├── NavRender.java           # 前台/后台 HTML 渲染、页脚链接、徽标、拼音搜索键（移植自 render.go）
+│   ├── NavValidator.java        # 校验与规范化、默认配置
+│   ├── NavRender.java           # 前台/后台 HTML 渲染、页脚链接、徽标、拼音搜索键
 │   ├── NavConsoleEndpoint.java  # Console API（CustomEndpoint，console.api.nav.halo.run）
 │   └── NavPageRouter.java       # /nav、/nav-admin 路由与登录校验
 ├── src/main/resources/
 │   ├── plugin.yaml
 │   ├── logo.png
-│   ├── extensions/nav-config.yaml     # 预置迁移数据
+│   ├── extensions/nav-config.yaml     # 预置分类与站点
 │   ├── extensions/role-template.yaml  # 角色模板 plugin-nav-role-manage
-│   └── web/nav.html / admin.html      # 原 nav.tmpl.html / admin.html（占位符化 + Halo 适配）
+│   └── web/nav.html / admin.html      # 前台/后台页面模板（占位符 + Halo 适配）
 ├── src/test/java/run/halo/nav/        # 单元测试
 └── ui/                                # Console UI（Vue，菜单页面内嵌 /nav-admin）
 ```
@@ -184,9 +183,10 @@ plugin-nav/
 - 禁用 / 重新启用：通过（`/nav` 恢复 200，`NavConfig/default` 数据保留）
 - 卸载 / 重新安装：通过（卸载后 `/nav` 不再由插件提供；重装后原 `NavConfig/default` 仍可用）
 - 证据：见 `.workbuddy/memory/2026-12-19.md` 运行记录
+- 预置数据更新（2026-12-19 晚）：调整为 11 个分类、109 个常用站点，站点徽标统一为默认风格（无自定义底色）
 
 ## 已知说明
 
 - 目标 Halo：`>=2.27.0`（`run.halo.tools.platform:plugin:2.27.4`，Java 21）；本地在 Halo 2.27.4 + H2 上实测通过。
-- 首次启用时创建的预置分类/站点只是示例数据，首次初始化后即可在后台删除或替换，不影响安装与卸载。
+- 首次启用时创建的预置分类/站点（11 个分类、109 个站点）只是示例数据，首次初始化后即可在后台删除或替换，不影响安装与卸载。
 - 本地验证覆盖：插件安装启用、预置数据导入、`/nav`、`/nav-admin`、Console 菜单内嵌页面、`/state` 保存/乐观锁 409/校验 400、导出 JSON/HTML、重启后配置保留。
