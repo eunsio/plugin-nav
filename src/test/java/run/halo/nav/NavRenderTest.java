@@ -16,9 +16,9 @@ class NavRenderTest {
 
     @Test
     void footerHtmlTurnsUrlsAndDomainsIntoLinks() {
-        String html = NavRender.footerHtml("Copyright © 2015–2027 liix.cn，hello");
+        String html = NavRender.footerHtml("Copyright © 2026 example.com，hello");
         assertEquals(
-            "Copyright © 2015–2027 <a href=\"https://liix.cn\">liix.cn</a>，hello", html);
+            "Copyright © 2026 <a href=\"https://example.com\">example.com</a>，hello", html);
 
         String multi = NavRender.footerHtml("第一行\n第二行 https://example.com/a?b=1.");
         assertTrue(multi.contains("第一行<br>第二行"));
@@ -27,16 +27,16 @@ class NavRenderTest {
 
     @Test
     void footerHtmlEscapesDangerousText() {
-        String html = NavRender.footerHtml("<script>alert(1)</script> liix.cn\"x");
+        String html = NavRender.footerHtml("<script>alert(1)</script> example.com\"x");
         assertFalse(html.contains("<script>"));
         assertTrue(html.contains("&lt;script&gt;"));
         assertTrue(html.contains("&quot;"));
-        assertTrue(html.contains("<a href=\"https://liix.cn\">liix.cn</a>"));
+        assertTrue(html.contains("<a href=\"https://example.com\">example.com</a>"));
     }
 
     @Test
     void footerFirstUrlPicksFirstLink() {
-        assertEquals("https://liix.cn", NavRender.footerFirstUrl("Copyright © 2015–2027 liix.cn"));
+        assertEquals("https://example.com", NavRender.footerFirstUrl("Copyright © 2026 example.com"));
         assertEquals("https://example.com/x", NavRender.footerFirstUrl("see https://example.com/x, ok"));
         assertEquals("", NavRender.footerFirstUrl("no link here"));
     }
@@ -80,16 +80,16 @@ class NavRenderTest {
     void renderPageFillsAllPlaceholdersAndEscapes() {
         NavConfig.Spec spec = NavValidator.defaultSpec();
         spec.getSettings().setTitle("<b>我的导航</b>");
-        spec.getSettings().setFooter("Copyright liix.cn");
+        spec.getSettings().setFooter("Copyright example.com");
 
         String html = render.renderPage(spec);
         assertFalse(html.contains("__NAV_"), "仍有未替换的占位符");
         assertTrue(html.contains("<title>&lt;b&gt;我的导航&lt;/b&gt;</title>"), "标题需转义");
-        assertTrue(html.contains("<a class=\"brand\" id=\"brandLink\" href=\"https://liix.cn\">"));
+        assertTrue(html.contains("<a class=\"brand\" id=\"brandLink\" href=\"https://example.com\">"));
         assertTrue(html.contains("data-engine=\"bing\""));
         assertTrue(html.contains("href=\"https://github.com\""));
         assertTrue(html.contains("data-search=\"github g\""));
-        assertTrue(html.contains("<a href=\"https://liix.cn\">liix.cn</a>"));
+        assertTrue(html.contains("<a href=\"https://example.com\">example.com</a>"));
         assertTrue(html.contains("data:image/png;base64,"));
         assertTrue(html.contains("<div class=\"clock\" id=\"clock\">"), "默认显示时钟");
     }
@@ -169,14 +169,14 @@ class NavRenderTest {
     @Test
     void renderAdminInjectsBootConfigAndFooter() {
         NavConfig.Spec spec = NavValidator.defaultSpec();
-        spec.getSettings().setFooter("Copyright liix.cn");
+        spec.getSettings().setFooter("Copyright example.com");
         String html = render.renderAdmin(spec);
         assertFalse(html.contains("__NAV_"), "仍有未替换的占位符");
         assertFalse(html.contains("<!--NAV_BOOT-->"));
         assertFalse(html.contains("<!--SITE_FOOTER-->"));
         assertTrue(html.contains("window.NAV_API_BASE = '" + NavRender.CONSOLE_API_BASE + "';"));
         assertTrue(html.contains("window.NAV_PUBLIC_URL = '/nav';"));
-        assertTrue(html.contains("<a href=\"https://liix.cn\">liix.cn</a>"));
+        assertTrue(html.contains("<a href=\"https://example.com\">example.com</a>"));
         assertTrue(html.contains("data:image/png;base64,"));
         assertTrue(html.contains("<style id=\"site-theme\">"));
     }

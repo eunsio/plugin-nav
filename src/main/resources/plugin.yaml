@@ -6,8 +6,8 @@ spec:
   enabled: true
   requires: ">=2.27.0"
   author:
-    name: liix
-    website: https://eunsio.github.io
+    name: eunsio
+    website: https://github.com/eunsio
   logo: logo.png
   homepage: https://github.com/eunsio/plugin-nav
   repo: https://github.com/eunsio/plugin-nav

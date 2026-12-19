@@ -37,7 +37,7 @@ public final class NavValidator {
         NavConfig.Spec spec = new NavConfig.Spec();
         NavConfig.Settings settings = new NavConfig.Settings();
         settings.setTitle("导航");
-        settings.setFooter("Copyright © 2015–2026 liix.cn");
+        settings.setFooter("");
         settings.setShowClock(true);
         settings.setIconMode("letter");
         settings.setFaviconEnabled(false);

@@ -50,7 +50,7 @@ public class NavRender {
     private static final ObjectMapper JSON = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
     private static final Pattern PLACEHOLDER = Pattern.compile("__NAV_[A-Z0-9_]+__");
 
-    /** 匹配 http(s) 完整地址或不带协议的域名（如 liix.cn、www.example.com/path）。 */
+    /** 匹配 http(s) 完整地址或不带协议的域名（如 example.com、www.example.com/path）。 */
     private static final Pattern FOOTER_LINK = Pattern.compile(
         "(?i)(https?://[^\\s<>\"']+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}(?:/[^\\s<>\"']*)?)");
     /** 匹配链接末尾可能误带的标点，这些要留给后面的普通文本。 */

@@ -8,7 +8,7 @@
 - 前台导航页：`/nav`（公开访问）
 - 后台管理：Console 左侧菜单 **工具 → 网址导航**（内嵌原后台单页，路径 `/nav-admin`）
 - 数据存储：Halo 自定义模型 `nav.halo.run/v1alpha1 NavConfig` 的 `default` 对象
-- 首次启用时自动把原 `navadmin/data/site.json` 的数据（3 个分类、24 个站点、4 个搜索引擎）导入为预置配置
+- 首次启用时自动创建一份中性的预置配置（3 个分类、24 个常用站点、4 个搜索引擎），可在后台任意修改
 
 ## 构建
 
@@ -27,6 +27,20 @@ cd plugin-nav
 ./gradlew test           # Java 单元测试（NavRenderTest / NavPluginTest）
 ./gradlew haloServer     # 需要本地 Docker，自动起 Halo 联调
 ```
+
+## 界面截图
+
+前台导航页 `/nav`：
+
+![前台导航页](docs/screenshots/01-front-nav.png)
+
+Console 内嵌后台（工具 → 网址导航）：
+
+![Console 后台](docs/screenshots/02-console-admin.png)
+
+后台配置页（含自动获取图标开关与隐私提示）：
+
+![后台配置页](docs/screenshots/03-admin-config.png)
 
 ## 安装到 Halo
 
@@ -50,6 +64,16 @@ cd plugin-nav
 | 后台入口 | `/admin` | Console 菜单「工具 → 网址导航」（iframe 内嵌 `/nav-admin`） |
 | 前台调色板 | 本机 `localStorage['nav-device-theme']` | 保持不变（仅影响本机） |
 | 分类/站点/引擎/Logo/页脚/拼音搜索/预览 | 全部保留 | 全部保留（页面模板与前端 JS 原样迁移） |
+
+### 与市场已有导航插件的差异
+
+应用市场里已有一些网址导航类插件（例如 Palette Nav 等），本插件的定位与取舍是：
+
+- **数据模型**：配置保存在 Halo 自定义模型 `nav.halo.run/v1alpha1 NavConfig`（单个 `default` 对象）中，可直接在 Console 里查看/编辑/导出，不依赖额外的外部存储或主题模板；升级、备份都跟随 Halo 自身的扩展机制。
+- **前后台一体**：前台 `/nav` 由 Halo 实时渲染，改完即生效，不使用独立静态构建；后台是 Console 左侧菜单内的管理页，复用 Halo 账号鉴权，不引入第二套口令与会话。
+- **内置能力**：多搜索引擎切换、时钟、分类/站点分组、名称/拼音/首字母搜索、深浅色与配色切换、站点图标（自定义 URL / 本地上传 / 可选第三方 favicon 开关且默认关闭）。
+- **权限模型**：角色模板按最小权限拆分（只读接口与保存接口分离），不是通配符授权。
+- **轻量**：除可选的中文拼音搜索库 pinyin4j 外无额外服务端依赖，不需要外部数据库、Redis 或第三方统计。
 
 ## 接口
 
@@ -130,7 +154,7 @@ plugin-nav/
 
 | 组件 | 版本 | 许可 | 用途 |
 |---|---|---|---|
-| `com.belerweb:pinyin4j` | 2.5.1 | BSD 2-Clause | 由中文站点名生成全拼、分词拼音与首字母搜索键（已随 JAR 打包） |
+| `com.belerweb:pinyin4j` | 2.5.1 | BSD 2-Clause | 由中文站点名生成全拼、分词拼音与首字母搜索键（已随 JAR 打包）。该项目已多年未发新版，仅做离线汉字转拼音之用，不联网、不处理用户输入之外的任何数据；其能力已由 `NavValidator`/`NavRender` 的少量调用封装，如后续需要替换只影响 `NavRender.searchKey` |
 | Halo API (`run.halo.app:api`) | 2.27.4 | GPL-3.0 | 编译期依赖，由 Halo 运行时提供 |
 
 本插件以 GPL-3.0 发布，许可证全文见仓库根目录 [`LICENSE`](LICENSE)。
@@ -148,7 +172,21 @@ plugin-nav/
 - 源码仓库：<https://github.com/eunsio/plugin-nav>
 - 安装、升级中遇到问题请附上 Halo 版本、插件版本与相关日志（Console → 系统 → 日志）。
 
+## 发布验收记录
+
+- Commit / tag：`main` 分支（v1.0.0 整改提交，见仓库提交记录）；`v1.0.0`
+- 插件版本：`1.0.0`（`plugin.yaml` `spec.version` 与 JAR 文件名一致）
+- 制品：`build/libs/plugin-nav-1.0.0.jar`
+- 测试过的 Halo 版本：2.27.4（H2，Windows 本地，deployment 模式）
+- 单元测试：`./gradlew test` — NavRenderTest 12 项 + NavPluginTest 1 项，全部通过
+- 干净安装：通过（上传 JAR → 启用 → 预置配置创建 → `/nav` 200）
+- 升级：无上一正式版（首版）
+- 禁用 / 重新启用：通过（`/nav` 恢复 200，`NavConfig/default` 数据保留）
+- 卸载 / 重新安装：通过（卸载后 `/nav` 不再由插件提供；重装后原 `NavConfig/default` 仍可用）
+- 证据：见 `.workbuddy/memory/2026-12-19.md` 运行记录
+
 ## 已知说明
 
 - 目标 Halo：`>=2.27.0`（`run.halo.tools.platform:plugin:2.27.4`，Java 21）；本地在 Halo 2.27.4 + H2 上实测通过。
+- 首次启用时创建的预置分类/站点只是示例数据，首次初始化后即可在后台删除或替换，不影响安装与卸载。
 - 本地验证覆盖：插件安装启用、预置数据导入、`/nav`、`/nav-admin`、Console 菜单内嵌页面、`/state` 保存/乐观锁 409/校验 400、导出 JSON/HTML、重启后配置保留。

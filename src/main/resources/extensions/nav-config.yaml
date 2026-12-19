@@ -8,8 +8,8 @@ metadata:
     halo.run/do-not-overwrite: "true"
 spec:
   settings:
-    title: "上网导航"
-    footer: "Copyright © 2015–2027 liix.cn"
+    title: "网址导航"
+    footer: ""
     showClock: true
     iconMode: "letter"
     faviconEnabled: false
@@ -72,9 +72,9 @@ spec:
           url: "https://www.doubao.com"
           iconHost: "www.doubao.com"
         - id: "7baab5dc6079"
-          name: "量芯云"
-          url: "https://www.prolxy.com"
-          iconHost: "www.prolxy.com"
+          name: "智谱清言"
+          url: "https://chatglm.cn"
+          iconHost: "chatglm.cn"
         - id: "1e54507fd39f"
           name: "腾讯云"
           url: "https://cloud.tencent.com"
@@ -107,9 +107,9 @@ spec:
           url: "https://test.ustc.edu.cn/"
           iconHost: "test.ustc.edu.cn"
         - id: "2f40c406436a"
-          name: "教务系统"
-          url: "http://202.114.190.75/login"
-          iconHost: "202.114.190.75"
+          name: "知乎"
+          url: "https://www.zhihu.com"
+          iconHost: "www.zhihu.com"
         - id: "a141cde79e2f"
           name: "学习通"
           url: "https://i.chaoxing.com"
