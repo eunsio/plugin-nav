@@ -1,0 +1,10 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+ui/node_modules/
+ui/build/
+ui/.pnpm-store/
+node_modules/
+.DS_Store

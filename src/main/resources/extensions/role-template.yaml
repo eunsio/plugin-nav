@@ -1,0 +1,19 @@
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: plugin-nav-role-manage
+  labels:
+    halo.run/role-template: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "网址导航"
+    rbac.authorization.halo.run/display-name: "管理网址导航"
+    rbac.authorization.halo.run/ui-permissions: |
+      ["plugin:plugin-nav:manage"]
+rules:
+  # 按最小权限拆分：读取登录态/配置/导出用 get，保存配置用 update，不再授予通配符权限
+  - apiGroups: ["console.api.nav.halo.run"]
+    resources: ["session", "export", "html"]
+    verbs: ["get"]
+  - apiGroups: ["console.api.nav.halo.run"]
+    resources: ["state"]
+    verbs: ["get", "update"]

@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" id="favicon" href="/logo.png">
+<title>__NAV_TITLE__</title>
+<style>
+  __NAV_THEME_CSS__
+  *{box-sizing:border-box}
+  ::selection{background:var(--accent-soft);color:var(--accent)}
+  html{scroll-behavior:smooth;scrollbar-gutter:stable}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    background-color:var(--bg-fallback);
+    color:var(--text);
+    font:15px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    transition:background-color .45s ease, color .3s ease;
+  }
+  body::before,
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    transition:opacity .5s ease;
+  }
+  body::before{
+    background-image:
+      radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-light) 15%, transparent), transparent 62%),
+      linear-gradient(170deg, var(--g-light-a) 0%, var(--g-light-b) 100%);
+    opacity:1;
+  }
+  body::after{
+    background-image:
+      radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-dark) 18%, transparent), transparent 62%),
+      linear-gradient(170deg, var(--g-dark-a) 0%, var(--g-dark-b) 100%);
+    opacity:0;
+  }
+  [data-theme="dark"] body::before{opacity:0}
+  [data-theme="dark"] body::after{opacity:1}
+
+  header{position:relative;z-index:50;background:transparent}
+  /* 最上面一栏：左标题，右调色板与深色模式 */
+  .topbar{
+    max-width:1120px;
+    margin:0 auto;
+    padding:20px 32px 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    min-width:0;
+    font-size:16px;
+    font-weight:600;
+    letter-spacing:.05em;
+    color:var(--text);
+    white-space:nowrap;
+    user-select:none;
+    text-decoration:none;
+  }
+  a.brand[href]{cursor:pointer}
+  a.brand:not([href]){cursor:default}
+  .brand-name{transition:color .18s ease}
+  @media (hover:hover) and (pointer:fine){
+    a.brand[href]:hover .brand-name{color:var(--accent)}
+  }
+  a.brand:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+  .brand-logo{
+    flex:none;
+    width:26px;height:26px;
+    object-fit:contain;
+    display:block;
+  }
+  .brand-name{overflow:hidden;text-overflow:ellipsis}
+  .clock{
+    padding:14px 24px 0;
+    text-align:center;
+    user-select:none;
+  }
+  .clock .time{
+    font-size:38px;
+    font-weight:300;
+    line-height:1.05;
+    letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;
+    color:var(--text);
+    white-space:nowrap;
+  }
+  .clock .date{
+    margin-top:7px;
+    font-size:13px;
+    letter-spacing:.06em;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+
+  .bar{
+    max-width:1120px;
+    margin:0 auto;
+    padding:22px 32px 20px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+
+  .search{
+    position:relative;
+    width:min(100%,480px);
+    height:42px;
+    display:flex;
+    align-items:center;
+    padding-right:12px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    background:var(--surface);
+    transition:border-color .25s ease, box-shadow .25s ease, background-color .3s ease;
+  }
+  .search:focus-within{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  .engine-wrap{display:flex;align-items:center;flex:none}
+  .engine{
+    height:28px;
+    margin-left:6px;
+    padding:0 7px;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    border:0;
+    border-radius:8px;
+    background:transparent;
+    color:var(--text);
+    font:inherit;
+    font-size:13.5px;
+    cursor:pointer;
+    transition:background .16s;
+  }
+  @media (hover:hover) and (pointer:fine){
+    .engine:hover{background:var(--accent-soft)}
+  }
+  .engine[aria-expanded="true"]{background:var(--accent-soft)}
+  .engine img{width:16px;height:16px;object-fit:contain;border-radius:3px}
+  .engine .chev{width:11px;height:11px;color:var(--muted);flex:none}
+  .sep{width:1px;height:17px;margin:0 4px 0 8px;background:var(--line)}
+  #q{
+    flex:1;
+    min-width:0;
+    height:100%;
+    padding:0 11px;
+    border:0;
+    background:transparent;
+    color:var(--text);
+    font:inherit;
+    font-size:14px;
+    outline:none;
+  }
+  #q::placeholder{color:var(--muted);opacity:.85}
+
+  .menu{
+    position:absolute;
+    top:calc(100% + 8px);
+    left:0;
+    width:150px;
+    padding:5px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    background:var(--surface);
+    box-shadow:0 12px 28px -16px rgba(17,19,23,.55), 0 2px 6px rgba(17,19,23,.06);
+    opacity:0;
+    transform:translateY(-4px);
+    pointer-events:none;
+    transition:opacity .16s ease, transform .16s ease;
+    z-index:30;
+  }
+  .menu.open{opacity:1;transform:translateY(0);pointer-events:auto}
+  .opt{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:8px 9px;
+    border:0;
+    border-radius:8px;
+    background:transparent;
+    color:var(--text);
+    font:inherit;
+    font-size:13.5px;
+    text-align:left;
+    cursor:pointer;
+  }
+  @media (hover:hover) and (pointer:fine){
+    .opt:hover{background:var(--accent-soft)}
+  }
+  .opt:focus-visible{background:var(--accent-soft);outline:none}
+  .opt img{width:15px;height:15px;object-fit:contain;border-radius:3px}
+  .opt .tick{width:12px;height:12px;margin-left:auto;color:var(--accent);opacity:0}
+  .opt[aria-checked="true"]{color:var(--accent)}
+  .opt[aria-checked="true"] .tick{opacity:1}
+
+  .actions{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    flex:none;
+  }
+  .palette-wrap{position:relative;display:flex}
+  .ghost{
+    width:34px;height:34px;
+    display:grid;place-items:center;
+    border:0;
+    border-radius:9px;
+    background:transparent;
+    color:var(--muted);
+    cursor:pointer;
+    transition:background .18s, color .18s;
+  }
+  @media (hover:hover) and (pointer:fine){
+    .ghost:hover{background:var(--accent-soft);color:var(--accent)}
+  }
+  .ghost[aria-expanded="true"]{background:var(--accent-soft);color:var(--accent)}
+  .ghost svg{width:15px;height:15px}
+
+  .palette-menu{
+    position:absolute;
+    top:calc(100% + 6px);
+    right:0;
+    width:124px;
+    padding:4px;
+    display:none;
+    grid-template-columns:1fr;
+    gap:1px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:9px;
+    box-shadow:0 14px 30px -18px rgba(17,19,23,.5), 0 2px 6px rgba(17,19,23,.05);
+    z-index:40;
+  }
+  .palette-menu.open{display:grid}
+  .pal{
+    display:flex;flex-direction:row;align-items:center;gap:7px;
+    width:100%;
+    padding:4px 5px;border:1px solid transparent;border-radius:6px;
+    background:transparent;cursor:pointer;font:inherit;
+    font-size:11.5px;color:var(--muted);text-align:left;
+    transition:border-color .15s, background .15s, color .15s;
+  }
+  .pal .sw{
+    position:relative;flex:none;display:block;width:17px;height:17px;border-radius:5px;
+    border:1px solid rgba(17,19,23,.10);
+  }
+  .pal .sw b{
+    position:absolute;right:2px;bottom:2px;width:5px;height:5px;border-radius:50%;
+    box-shadow:0 0 0 1px rgba(255,255,255,.85);
+  }
+  .pal .lab{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+  .pal:focus{outline:none}
+  .pal:focus-visible{outline:2px solid color-mix(in srgb, var(--accent) 55%, transparent);outline-offset:-2px}
+  @media (hover:hover) and (pointer:fine){
+    .pal:hover{background:var(--accent-soft);color:var(--text)}
+  }
+  .pal[aria-checked="true"]{
+    border-color:color-mix(in srgb, var(--accent) 42%, transparent);
+    background:var(--accent-soft);
+    color:var(--text);
+    font-weight:600;
+  }
+  [data-theme="light"] .i-sun{display:none}
+  [data-theme="dark"] .i-moon{display:none}
+
+  main{
+    flex:1;
+    width:100%;
+    max-width:1120px;
+    margin:0 auto;
+    padding:20px 32px 48px;
+  }
+  section{margin-bottom:38px}
+  section:last-child{margin-bottom:0}
+  h2{
+    margin:0 0 12px 3px;
+    font-size:13px;
+    font-weight:500;
+    letter-spacing:.08em;
+    color:var(--muted);
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(168px,1fr));
+    gap:8px;
+  }
+  .card{
+    display:flex;
+    align-items:center;
+    gap:13px;
+    padding:10px 12px;
+    min-width:0;
+    border-radius:11px;
+    background:transparent;
+    text-decoration:none;
+    color:inherit;
+    transition:background-color .25s ease, box-shadow .25s ease, transform .25s ease;
+  }
+  @media (hover:hover) and (pointer:fine){
+    .card:hover{
+      background:var(--surface);
+      box-shadow:var(--hover);
+      transform:translateY(-2px);
+    }
+    .card:hover .name{color:var(--accent)}
+    .card:hover .badge{
+      transform:translateY(-1px);
+      border-color:color-mix(in srgb, var(--accent) 48%, transparent);
+      background:color-mix(in srgb, var(--accent) 8%, var(--tile));
+      color:var(--accent);
+      box-shadow:0 6px 14px -6px color-mix(in srgb, var(--accent) 42%, transparent), 0 1px 3px rgba(17,19,23,.08);
+    }
+    .card:hover .badge.tinted{
+      color:#fff;
+      border-color:color-mix(in srgb, var(--accent) 40%, transparent);
+      box-shadow:0 6px 14px -6px color-mix(in srgb, var(--accent) 42%, transparent);
+    }
+    .card:hover .badge.ok img{transform:scale(1.09)}
+  }
+  .card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .card:focus:not(:focus-visible){outline:none}
+  .card:active{transform:translateY(0) scale(.985)}
+  .card[hidden]{display:none}
+  .badge{
+    position:relative;
+    flex:none;
+    width:38px;height:38px;
+    border-radius:12px;
+    display:grid;place-items:center;
+    background:var(--tile);
+    border:1px solid var(--tile-bd);
+    box-shadow:var(--tile-shadow);
+    color:var(--letter);
+    font-size:17px;
+    font-weight:600;
+    line-height:1;
+    overflow:hidden;
+    transition:border-color .25s ease, box-shadow .25s ease, color .25s ease, background-color .25s ease, transform .25s ease;
+  }
+  .badge.tinted{
+    color:#fff;
+    border-color:transparent;
+  }
+  .badge img{
+    position:absolute;
+    width:26px;height:26px;
+    object-fit:contain;
+    opacity:0;
+    transform:scale(.94);
+    transition:opacity .3s ease, transform .3s ease;
+  }
+  .badge.ok img{opacity:1;transform:none}
+  .badge.ok .ph{opacity:0}
+  .name{
+    font-size:15px;
+    font-weight:500;
+    line-height:1.35;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .empty{
+    padding:70px 0;
+    text-align:center;
+    color:var(--muted);
+    font-size:14px;
+  }
+  .empty[hidden]{display:none}
+
+  /* 自定义配色弹窗 */
+  .modal-mask{
+    position:fixed;inset:0;z-index:120;
+    display:grid;place-items:center;padding:18px;
+    background:rgba(12,15,22,.42);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  }
+  .modal-mask[hidden]{display:none!important}
+  .modal{
+    width:min(100%,440px);
+    padding:18px 18px 16px;
+    border:1px solid var(--line);
+    border-radius:16px;
+    background:var(--surface);
+    color:var(--text);
+    box-shadow:0 30px 70px -30px rgba(0,0,0,.5);
+    animation:modal-in .18s ease;
+  }
+  @keyframes modal-in{
+    from{opacity:0;transform:translateY(8px) scale(.985)}
+    to{opacity:1;transform:none}
+  }
+  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .modal-head h3{margin:0;font-size:15px;font-weight:600;letter-spacing:.02em}
+  .modal-close{
+    width:30px;height:30px;display:grid;place-items:center;flex:none;
+    border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;
+    transition:background .15s, color .15s;
+  }
+  .modal-close svg{width:15px;height:15px;display:block}
+  @media (hover:hover) and (pointer:fine){
+    .modal-close:hover{background:var(--accent-soft);color:var(--accent)}
+  }
+  .modal-tip{margin:6px 0 14px;font-size:12px;line-height:1.5;color:var(--muted)}
+  .color-group + .color-group{margin-top:13px}
+  .grp-title{display:block;margin-bottom:7px;font-size:11.5px;letter-spacing:.04em;color:var(--muted)}
+  .color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .color-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:11.5px;color:var(--muted)}
+  .cf-wrap{
+    display:flex;align-items:center;gap:6px;min-width:0;
+    padding:4px 6px 4px 4px;border:1px solid var(--line);border-radius:9px;
+    background:color-mix(in srgb, var(--text) 2.5%, var(--surface));
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .cf-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .cf-wrap input[type=color]{
+    flex:none;width:26px;height:26px;padding:0;border:0;border-radius:7px;
+    background:transparent;cursor:pointer;
+  }
+  .cf-wrap input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+  .cf-wrap input[type=color]::-webkit-color-swatch{border:1px solid rgba(17,19,23,.12);border-radius:6px}
+  .cf-wrap code{
+    font:11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+    color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .mbtn{
+    height:34px;padding:0 14px;border:1px solid var(--line);border-radius:9px;
+    background:transparent;color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;
+    transition:border-color .15s, color .15s, background .15s, filter .15s;
+  }
+  @media (hover:hover) and (pointer:fine){
+    .mbtn:hover{border-color:var(--accent);color:var(--accent)}
+  }
+  .mbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  @media (hover:hover) and (pointer:fine){
+    .mbtn.primary:hover{filter:brightness(1.06);color:#fff}
+  }
+  @media (max-width:680px){
+    .modal{padding:16px 14px 14px}
+    .color-grid{gap:6px}
+    .cf-wrap{padding:3px 4px;gap:4px}
+    .cf-wrap input[type=color]{width:24px;height:24px}
+    .cf-wrap code{font-size:10px}
+  }
+
+  footer{
+    width:100%;
+    max-width:1120px;
+    margin:0 auto;
+    padding:0 32px 32px;
+    text-align:center;
+    font-size:12.5px;
+    letter-spacing:.02em;
+    color:var(--muted);
+    opacity:.75;
+  }
+  footer a{
+    color:inherit;
+    text-decoration:underline;
+    text-decoration-thickness:1px;
+    text-decoration-color:color-mix(in srgb, currentColor 42%, transparent);
+    text-underline-offset:3px;
+    transition:color .18s ease, text-decoration-color .18s ease;
+  }
+  @media (hover:hover) and (pointer:fine){
+    footer a:hover{color:var(--accent);text-decoration-color:var(--accent)}
+  }
+
+  @media (max-width:680px){
+    .topbar{padding:14px 18px 0}
+    .brand{font-size:15px;letter-spacing:.03em;gap:7px}
+    .brand-logo{width:22px;height:22px;border-radius:6px}
+    .ghost{width:34px;height:34px}
+    .ghost svg{width:16px;height:16px}
+    .clock{padding:10px 18px 0}
+    .clock .time{font-size:30px}
+    .clock .date{margin-top:4px;font-size:11.5px;letter-spacing:.03em}
+    .bar{padding:14px 18px 14px}
+    main{padding:14px 18px 44px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+    .card{gap:10px;padding:9px 10px}
+    .badge{width:34px;height:34px;border-radius:11px;font-size:16px}
+    .badge img{width:23px;height:23px}
+    .name{font-size:14.5px}
+    h2{font-size:12.5px;margin-bottom:10px}
+    .search{width:100%;min-width:0}
+    .engine{padding:0 5px;gap:5px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <a class="brand" id="brandLink"__NAV_BRAND_HREF__>
+      <img class="brand-logo" id="brandLogo" src="__NAV_LOGO__" alt="">
+      <span class="brand-name" id="brandName">__NAV_TITLE__</span>
+    </a>
+    <div class="actions">
+      <div class="palette-wrap">
+        <button class="ghost" id="paletteBtn" type="button" aria-label="切换配色" aria-haspopup="menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-.6-.2-1.1-.6-1.5-.3-.4-.4-.8-.4-1.3 0-1 .8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.4-4-7.5-9-7.5Z"></path>
+            <circle cx="7.6" cy="11.4" r="1.1" fill="currentColor" stroke="none"></circle>
+            <circle cx="10.4" cy="7.8" r="1.1" fill="currentColor" stroke="none"></circle>
+            <circle cx="14.6" cy="7.8" r="1.1" fill="currentColor" stroke="none"></circle>
+            <circle cx="17.2" cy="11.2" r="1.1" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </button>
+        <div class="palette-menu" id="paletteMenu" role="menu" aria-label="预设配色"></div>
+      </div>
+      <button class="ghost" id="theme" type="button" aria-label="切换主题">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A8.5 8.5 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"></path>
+        </svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="clock" id="clock"__NAV_CLOCK_HIDDEN__>
+    <div class="time" id="clock-time">--:--:--</div>
+    <div class="date" id="clock-date"></div>
+  </div>
+
+  <div class="bar">
+    <form class="search" id="sf" role="search" autocomplete="off">
+      <div class="engine-wrap">
+        <button class="engine" id="engineBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="切换搜索引擎">
+          <img id="engineIcon" alt="">
+          <span id="engineLabel">__NAV_FIRST_ENGINE_LABEL__</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </button>
+
+        <div class="menu" id="menu" role="menu">
+          __NAV_ENGINE_OPTIONS__
+        </div>
+      </div>
+
+      <span class="sep"></span>
+
+      <input id="q" type="text" placeholder="搜索网页 / 本站" autocomplete="off" spellcheck="false" aria-label="搜索">
+    </form>
+  </div>
+</header>
+
+<main id="app">
+  __NAV_GROUPS__
+  <div class="empty" id="empty" hidden>没有找到相关站点</div>
+</main>
+
+<footer id="siteFooter">__NAV_FOOTER__</footer>
+
+<div class="modal-mask" id="customModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="customTitle">
+    <div class="modal-head">
+      <h3 id="customTitle">自定义配色</h3>
+      <button class="modal-close" id="customClose" type="button" aria-label="关闭自定义配色">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <p class="modal-tip">调整浅色与深色模式下的主色和背景，只保存在本机浏览器，不影响其他设备。</p>
+    <div class="color-group">
+      <span class="grp-title">浅色模式</span>
+      <div class="color-grid">
+        <label class="color-field"><span>主色</span><div class="cf-wrap"><input type="color" id="cAccent" aria-label="浅色主色"><code></code></div></label>
+        <label class="color-field"><span>背景上</span><div class="cf-wrap"><input type="color" id="cBgTop" aria-label="浅色背景上"><code></code></div></label>
+        <label class="color-field"><span>背景下</span><div class="cf-wrap"><input type="color" id="cBgBottom" aria-label="浅色背景下"><code></code></div></label>
+      </div>
+    </div>
+    <div class="color-group">
+      <span class="grp-title">深色模式</span>
+      <div class="color-grid">
+        <label class="color-field"><span>主色</span><div class="cf-wrap"><input type="color" id="cAccentDark" aria-label="深色主色"><code></code></div></label>
+        <label class="color-field"><span>背景上</span><div class="cf-wrap"><input type="color" id="cBgTopDark" aria-label="深色背景上"><code></code></div></label>
+        <label class="color-field"><span>背景下</span><div class="cf-wrap"><input type="color" id="cBgBottomDark" aria-label="深色背景下"><code></code></div></label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="mbtn" id="customCancel" type="button">取消</button>
+      <button class="mbtn primary" id="customApply" type="button">应用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 主题与配色 ---------- */
+const root = document.documentElement;
+const savedTheme = localStorage.getItem('nav-theme');
+root.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.getElementById('theme').addEventListener('click', () => {
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = next;
+  localStorage.setItem('nav-theme', next);
+  applyThemeState();
+});
+
+/* 配色只保存在本机浏览器：访客在右上角调色板选择的预设或自定义配色写入 localStorage（nav-device-theme），
+   不会写入服务器，其他设备始终使用默认配色（晨雾蓝）；本机登录后台时也会沿用这组本机配色。 */
+const COLOR_KEYS = ['accent','bgTop','bgBottom','accentDark','bgTopDark','bgBottomDark'];
+const PRESETS = [
+  { id: 'mist',   name: '晨雾蓝', accent: '#3b5bfd', bgTop: '#f8fbff', bgBottom: '#e3e9f4', accentDark: '#8496ff', bgTopDark: '#101319', bgBottomDark: '#0d1016' },
+  { id: 'mint',   name: '薄荷青', accent: '#0d9488', bgTop: '#f5fdfc', bgBottom: '#dff0ef', accentDark: '#5fd6cb', bgTopDark: '#0d1514', bgBottomDark: '#091110' },
+  { id: 'forest', name: '森林绿', accent: '#12925f', bgTop: '#f6fdf9', bgBottom: '#e0eee6', accentDark: '#66d9a5', bgTopDark: '#0e1512', bgBottomDark: '#0a100d' },
+  { id: 'violet', name: '藕荷紫', accent: '#7c5cf5', bgTop: '#fbf9ff', bgBottom: '#eae4f7', accentDark: '#b3a0ff', bgTopDark: '#14111c', bgBottomDark: '#0e0b13' },
+  { id: 'peach',  name: '暖桃橙', accent: '#dd5f38', bgTop: '#fff9f5', bgBottom: '#f7e7dc', accentDark: '#ff9c78', bgTopDark: '#17120f', bgBottomDark: '#110d0b' },
+  { id: 'sand',   name: '暖沙米', accent: '#b8730c', bgTop: '#fffdf6', bgBottom: '#f2ead8', accentDark: '#e6b25e', bgTopDark: '#16130e', bgBottomDark: '#100e0a' },
+  { id: 'berry',  name: '暮光粉', accent: '#d9437c', bgTop: '#fff8fb', bgBottom: '#f7e3ed', accentDark: '#ff8fb5', bgTopDark: '#170f13', bgBottomDark: '#110a0d' },
+  { id: 'slate',  name: '石墨灰', accent: '#4b5563', bgTop: '#fbfbfc', bgBottom: '#e8eaf0', accentDark: '#9aa4b2', bgTopDark: '#121316', bgBottomDark: '#0b0c0e' }
+];
+const DEFAULT_COLORS = PRESETS[0];
+const customPalette = {
+  id: 'custom', name: '自定义',
+  accent: DEFAULT_COLORS.accent,
+  bgTop: DEFAULT_COLORS.bgTop,
+  bgBottom: DEFAULT_COLORS.bgBottom,
+  accentDark: DEFAULT_COLORS.accentDark,
+  bgTopDark: DEFAULT_COLORS.bgTopDark,
+  bgBottomDark: DEFAULT_COLORS.bgBottomDark
+};
+const PALETTES = [...PRESETS, customPalette];
+const DEVICE_KEY = 'nav-device-theme';
+
+function isHex(v){ return /^#[0-9a-f]{6}$/i.test(String(v || '')); }
+function normalizeColors(src){
+  const out = {};
+  COLOR_KEYS.forEach(k => { out[k] = src && isHex(src[k]) ? String(src[k]).toLowerCase() : null; });
+  return COLOR_KEYS.every(k => out[k]) ? out : null;
+}
+
+let devicePref = null;     // 本机偏好：null=使用默认配色；{mode:'preset',id}；{mode:'custom',colors}
+
+/* 调色板里的「自定义」色块：本机自定义过就显示本机颜色，否则显示默认配色 */
+function syncCustomPalette(){
+  COLOR_KEYS.forEach(k => {
+    const v = devicePref && devicePref.mode === 'custom' ? devicePref.colors[k] : DEFAULT_COLORS[k];
+    if (isHex(v)) customPalette[k] = String(v).toLowerCase();
+  });
+}
+
+function readDevicePref(){
+  try {
+    const raw = localStorage.getItem(DEVICE_KEY);
+    if (raw){
+      const p = JSON.parse(raw);
+      if (p && p.mode === 'preset' && PRESETS.some(x => x.id === p.id)) return { mode: 'preset', id: p.id };
+      if (p && p.mode === 'custom'){
+        const colors = normalizeColors(p.colors);
+        if (colors) return { mode: 'custom', colors };
+      }
+      return null;
+    }
+    // 兼容旧版键：旧版把选中的预设 id 存在 nav-palette-v2
+    const legacy = localStorage.getItem('nav-palette-v2');
+    if (legacy && PRESETS.some(x => x.id === legacy)) return { mode: 'preset', id: legacy };
+  } catch (err) { /* 存储不可用时使用默认配色 */ }
+  return null;
+}
+function writeDevicePref(p){
+  if (IN_FRAME) return;
+  try {
+    if (p) localStorage.setItem(DEVICE_KEY, JSON.stringify(p));
+    else localStorage.removeItem(DEVICE_KEY);
+  } catch (err) { /* 忽略存储异常 */ }
+}
+function colorsOfPref(p){
+  if (!p) return DEFAULT_COLORS;
+  if (p.mode === 'preset') return PRESETS.find(x => x.id === p.id) || DEFAULT_COLORS;
+  return p.colors;
+}
+function activePaletteId(){
+  if (devicePref && devicePref.mode === 'preset') return devicePref.id;
+  if (devicePref && devicePref.mode === 'custom') return 'custom';
+  return currentPaletteId() || 'custom';
+}
+
+function applyColors(c){
+  if (!c) return;
+  const st = root.style;
+  const dark = root.dataset.theme === 'dark';
+  const accent = dark ? c.accentDark : c.accent;
+  st.setProperty('--accent-light', c.accent);
+  st.setProperty('--accent-dark', c.accentDark);
+  st.setProperty('--accent', accent);
+  st.setProperty('--accent-soft', 'color-mix(in srgb, ' + accent + ' ' + (dark ? 14 : 10) + '%, transparent)');
+  st.setProperty('--g-light-a', c.bgTop);
+  st.setProperty('--g-light-b', c.bgBottom);
+  st.setProperty('--g-dark-a', c.bgTopDark);
+  st.setProperty('--g-dark-b', c.bgBottomDark);
+  st.setProperty('--bg-fallback', dark ? c.bgBottomDark : c.bgTop);
+}
+
+function resetColors(){
+  ['--accent-light','--accent-dark','--accent','--accent-soft','--g-light-a','--g-light-b','--g-dark-a','--g-dark-b','--bg-fallback']
+    .forEach(k => root.style.removeProperty(k));
+}
+
+function applyThemeState(){
+  applyColors(colorsOfPref(devicePref));
+}
+
+/* 当前生效的颜色与哪套预设一致（用于高亮调色板），都不匹配时返回空 */
+function currentPaletteId(){
+  const cs = getComputedStyle(root);
+  const val = k => cs.getPropertyValue(k).trim().toLowerCase();
+  const cur = [val('--accent-light'), val('--g-light-a'), val('--g-light-b'), val('--accent-dark'), val('--g-dark-a'), val('--g-dark-b')];
+  const hit = PALETTES.find(p => [p.accent, p.bgTop, p.bgBottom, p.accentDark, p.bgTopDark, p.bgBottomDark]
+    .every((v, i) => v.toLowerCase() === cur[i]));
+  return hit ? hit.id : '';
+}
+
+/* 后台预览：同步网站 Logo、标题与页脚 */
+function makeDefaultLogo(){
+  return '/logo.png';
+}
+
+/* 页脚：把网址与域名渲染成可点击链接，和 Go 端 footerHTML 的行为保持一致 */
+const FOOTER_LINK_RE = /https?:\/\/[^\s<>"']+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
+const FOOTER_TAIL_RE = /[.,;:!?)\]）】》」，。；：！？、'"]+$/;
+/* 普通文字按换行拆成文本节点与 <br>，与 Go 端 escapeWithBreaks 的换行处理保持一致 */
+function appendFooterText(el, text){
+  String(text || '').split('\n').forEach((part, i) => {
+    if (i > 0) el.appendChild(document.createElement('br'));
+    if (part) el.appendChild(document.createTextNode(part));
+  });
+}
+function renderFooter(el, text){
+  if (!el) return;
+  el.textContent = '';
+  text = String(text || '');
+  let last = 0, m;
+  FOOTER_LINK_RE.lastIndex = 0;
+  while ((m = FOOTER_LINK_RE.exec(text))){
+    if (m.index > last) appendFooterText(el, text.slice(last, m.index));
+    let raw = m[0], tail = '';
+    const tm = raw.match(FOOTER_TAIL_RE);
+    if (tm){ tail = tm[0]; raw = raw.slice(0, raw.length - tail.length); }
+    const a = document.createElement('a');
+    a.href = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
+    a.textContent = raw;
+    el.appendChild(a);
+    if (tail) appendFooterText(el, tail);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) appendFooterText(el, text.slice(last));
+}
+
+/* 取页脚里的第一个网址/域名，作为左上角品牌链接（与 Go 端 footerFirstURL 一致） */
+function firstFooterHref(text){
+  FOOTER_LINK_RE.lastIndex = 0;
+  const m = FOOTER_LINK_RE.exec(String(text || ''));
+  if (!m) return '';
+  const raw = m[0].replace(FOOTER_TAIL_RE, '');
+  if (!raw) return '';
+  return /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
+}
+
+function applyLiveBrand(s){
+  if (!s) return;
+  const logo = s.logo ? s.logo : makeDefaultLogo();
+  const img = document.getElementById('brandLogo');
+  if (img && img.getAttribute('src') !== logo) img.src = logo;
+  const fav = document.getElementById('favicon');
+  if (fav) fav.href = logo;
+  if (s.title){
+    document.title = s.title;
+    const bn = document.getElementById('brandName');
+    if (bn) bn.textContent = s.title;
+  }
+  if (typeof s.footer === 'string'){
+    renderFooter(document.getElementById('siteFooter'), s.footer);
+    // 页脚改了，左上角品牌链接跟着换成页脚里的第一个网址
+    const link = document.getElementById('brandLink');
+    if (link){
+      const href = firstFooterHref(s.footer);
+      if (href) link.setAttribute('href', href);
+      else link.removeAttribute('href');
+    }
+  }
+  if (typeof s.showClock === 'boolean'){
+    const clock = document.getElementById('clock');
+    if (clock) clock.hidden = !s.showClock;
+  }
+}
+
+/* 后台实时预览：同步标题、Logo、页脚与时钟开关；配色由 iframe 自己读取本机偏好（与后台背景一致） */
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin) return;
+  if (!e.data || e.data.type !== 'nav-theme') return;
+  applyLiveBrand(e.data.settings);
+});
+
+/* ---------- 调色板 ---------- */
+const paletteBtn = document.getElementById('paletteBtn');
+const paletteMenu = document.getElementById('paletteMenu');
+
+function renderPaletteMenu(){
+  paletteMenu.innerHTML = PALETTES.map(p => `
+  <button class="pal" type="button" data-palette="${p.id}" role="menuitemradio" aria-checked="false" title="${p.name}">
+    <span class="sw" style="background:linear-gradient(160deg,${p.bgTop},${p.bgBottom})"><b style="background:${p.accent}"></b></span>
+    <span class="lab">${p.name}</span>
+  </button>`).join('');
+}
+
+function markPalette(id){
+  [...paletteMenu.querySelectorAll('.pal')].forEach(el =>
+    el.setAttribute('aria-checked', String(el.dataset.palette === id)));
+}
+renderPaletteMenu();
+
+const IN_FRAME = window.self !== window.top;  // 后台预览的 iframe 里不读写访客选择
+
+// 标签页图标使用与页头一致的 Logo
+if (!IN_FRAME){
+  const b = document.getElementById('brandLogo');
+  const f = document.getElementById('favicon');
+  if (b && f && b.getAttribute('src')) f.href = b.src;
+}
+
+/* 选择预设：只保存到本机，不写入服务器 */
+function selectPalette(id, persist){
+  const p = PRESETS.find(x => x.id === id);
+  if (!p) return;
+  devicePref = { mode: 'preset', id };
+  if (persist) writeDevicePref(devicePref);
+  syncCustomPalette();
+  applyColors(p);
+  markPalette(id);
+}
+
+function openPalette(open){
+  paletteMenu.classList.toggle('open', open);
+  paletteBtn.setAttribute('aria-expanded', String(open));
+  if (open){
+    const active = paletteMenu.querySelector('.pal[aria-checked="true"]');
+    if (active) active.focus();
+  }
+}
+
+paletteBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  openPalette(!paletteMenu.classList.contains('open'));
+});
+paletteBtn.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown'){ e.preventDefault(); openPalette(true); }
+});
+paletteMenu.addEventListener('click', e => {
+  const btn = e.target.closest('.pal');
+  if (!btn) return;
+  const id = btn.dataset.palette;
+  if (id === 'custom'){
+    openPalette(false);
+    openCustomModal();
+    return;
+  }
+  selectPalette(id, true);
+  openPalette(false);
+  paletteBtn.focus();
+});
+paletteMenu.addEventListener('keydown', e => {
+  const items = [...paletteMenu.querySelectorAll('.pal')];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown'){
+    e.preventDefault();
+    items[(i + 1) % items.length].focus();
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp'){
+    e.preventDefault();
+    items[(i - 1 + items.length) % items.length].focus();
+  } else if (e.key === 'Escape'){
+    e.preventDefault();
+    openPalette(false);
+    paletteBtn.focus();
+  }
+});
+
+// 初始化：读取本机偏好；没选过时使用默认配色（晨雾蓝）
+devicePref = readDevicePref();
+syncCustomPalette();
+renderPaletteMenu();
+applyThemeState();
+markPalette(activePaletteId());
+
+// 其他标签页或后台预览 iframe 修改了本机配色时实时同步
+window.addEventListener('storage', e => {
+  if (e.key !== DEVICE_KEY) return;
+  devicePref = readDevicePref();
+  syncCustomPalette();
+  renderPaletteMenu();
+  applyThemeState();
+  markPalette(activePaletteId());
+});
+
+/* ---------- 时间 ---------- */
+const clockTime = document.getElementById('clock-time');
+const clockDate = document.getElementById('clock-date');
+if (clockTime && clockDate){
+  const WEEK = ['日','一','二','三','四','五','六'];
+  const tick = () => {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    clockTime.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    clockDate.textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WEEK[d.getDay()];
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+/* ---------- 搜索：先过滤本站，回车走搜索引擎 ---------- */
+const input = document.getElementById('q');
+const emptyTip = document.getElementById('empty');
+const sections = [...document.querySelectorAll('section')];
+
+function filter(){
+  const q = input.value.trim().toLowerCase();
+  let total = 0;
+  sections.forEach(sec => {
+    let shown = 0;
+    sec.querySelectorAll('.card').forEach(card => {
+      const hit = !q || (card.dataset.search || '').includes(q);
+      card.hidden = !hit;
+      if (hit) shown++;
+    });
+    sec.hidden = shown === 0;
+    total += shown;
+  });
+  emptyTip.hidden = !(q && total === 0);
+}
+input.addEventListener('input', filter);
+
+const menu = document.getElementById('menu');
+const engineBtn = document.getElementById('engineBtn');
+const engineIcon = document.getElementById('engineIcon');
+const engineLabel = document.getElementById('engineLabel');
+const opts = [...menu.querySelectorAll('.opt')];
+let engine = localStorage.getItem('nav-engine');
+if (!opts.some(o => o.dataset.engine === engine)) engine = opts[0] ? opts[0].dataset.engine : '';
+
+function paintEngine(){
+  const opt = opts.find(o => o.dataset.engine === engine) || opts[0];
+  if (!opt) return;
+  engineLabel.textContent = opt.dataset.label || '';
+  const icon = opt.dataset.icon || '';
+  engineIcon.style.display = icon ? '' : 'none';
+  engineIcon.style.visibility = 'hidden';
+  engineIcon.onload = () => { engineIcon.style.visibility = 'visible'; };
+  engineIcon.onerror = () => { engineIcon.style.visibility = 'hidden'; };
+  if (icon) engineIcon.src = icon; else engineIcon.removeAttribute('src');
+  opts.forEach(o => o.setAttribute('aria-checked', String(o === opt)));
+}
+paintEngine();
+
+function openMenu(open){
+  menu.classList.toggle('open', open);
+  engineBtn.setAttribute('aria-expanded', String(open));
+  if (open){
+    const active = menu.querySelector('.opt[aria-checked="true"]');
+    if (active) active.focus();
+  }
+}
+
+engineBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  openMenu(!menu.classList.contains('open'));
+});
+engineBtn.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown'){ e.preventDefault(); openMenu(true); }
+});
+menu.addEventListener('click', e => {
+  const opt = e.target.closest('.opt');
+  if (!opt) return;
+  engine = opt.dataset.engine;
+  localStorage.setItem('nav-engine', engine);
+  paintEngine();
+  openMenu(false);
+  engineBtn.focus();
+  input.focus();
+});
+menu.addEventListener('keydown', e => {
+  const i = opts.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? (i + 1) % opts.length : (i - 1 + opts.length) % opts.length;
+    opts[next].focus();
+  } else if (e.key === 'Escape'){
+    e.preventDefault();
+    openMenu(false);
+    engineBtn.focus();
+  }
+});
+document.addEventListener('click', () => {
+  openMenu(false);
+  openPalette(false);
+});
+
+/* ---------- 自定义配色弹窗 ---------- */
+const customModal = document.getElementById('customModal');
+const colorInputs = {
+  accent: document.getElementById('cAccent'),
+  bgTop: document.getElementById('cBgTop'),
+  bgBottom: document.getElementById('cBgBottom'),
+  accentDark: document.getElementById('cAccentDark'),
+  bgTopDark: document.getElementById('cBgTopDark'),
+  bgBottomDark: document.getElementById('cBgBottomDark')
+};
+const colorCodes = {};
+
+COLOR_KEYS.forEach(k => {
+  const input = colorInputs[k];
+  if (!input) return;
+  colorCodes[k] = input.closest('.cf-wrap').querySelector('code');
+  input.addEventListener('input', () => {
+    if (colorCodes[k]) colorCodes[k].textContent = input.value;
+  });
+});
+
+function openCustomModal(){
+  COLOR_KEYS.forEach(k => {
+    const input = colorInputs[k];
+    if (!input) return;
+    const v = /^#[0-9a-f]{6}$/i.test(customPalette[k] || '') ? customPalette[k] : '#ffffff';
+    input.value = v;
+    if (colorCodes[k]) colorCodes[k].textContent = v;
+  });
+  customModal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  if (colorInputs.accent) colorInputs.accent.focus();
+}
+
+function closeCustomModal(){
+  if (customModal.hidden) return;
+  customModal.hidden = true;
+  document.body.style.overflow = '';
+  paletteBtn.focus();
+}
+
+document.getElementById('customClose').addEventListener('click', closeCustomModal);
+document.getElementById('customCancel').addEventListener('click', closeCustomModal);
+customModal.addEventListener('click', e => {
+  if (e.target === customModal) closeCustomModal();
+});
+document.getElementById('customApply').addEventListener('click', () => {
+  const next = {};
+  COLOR_KEYS.forEach(k => {
+    next[k] = colorInputs[k] ? colorInputs[k].value.toLowerCase() : customPalette[k];
+  });
+  devicePref = { mode: 'custom', colors: next };
+  writeDevicePref(devicePref);
+  syncCustomPalette();
+  renderPaletteMenu();
+  applyColors(devicePref.colors);
+  markPalette('custom');
+  closeCustomModal();
+});
+
+document.getElementById('sf').addEventListener('submit', e => {
+  e.preventDefault();
+  const opt = opts.find(o => o.dataset.engine === engine) || opts[0];
+  if (!opt) return;
+  const q = input.value.trim();
+  let url;
+  if (!q){
+    url = opt.dataset.home || '';
+  } else {
+    const enc = encodeURIComponent(q);
+    const search = opt.dataset.search || '';
+    url = search.includes('%s') ? search.replaceAll('%s', enc) : search + enc;
+  }
+  if (url) window.open(url, '_blank', 'noopener');
+});
+
+document.addEventListener('keydown', e => {
+  if (!customModal.hidden){
+    if (e.key === 'Escape'){ e.preventDefault(); closeCustomModal(); }
+    return;
+  }
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (e.key === '/' && !typing){
+    e.preventDefault();
+    input.focus();
+    input.select();
+  } else if (e.key === 'Escape'){
+    if (menu.classList.contains('open')){ openMenu(false); return; }
+    if (paletteMenu.classList.contains('open')){ openPalette(false); return; }
+    if (document.activeElement === input){
+      input.value = '';
+      filter();
+      input.blur();
+    }
+  }
+});
+</script>
+</body>
+</html>

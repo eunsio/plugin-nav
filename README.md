@@ -1,0 +1,151 @@
+# plugin-nav（网址导航 Halo 插件）
+
+把原 Go 版导航项目（`../navadmin`）改造成 Halo 2.27+ 插件：
+
+- 前台导航页：`/nav`（公开访问）
+- 后台管理：Console 左侧菜单 **工具 → 网址导航**（内嵌原后台单页，路径 `/nav-admin`）
+- 数据存储：Halo 自定义模型 `nav.halo.run/v1alpha1 NavConfig` 的 `default` 对象
+- 首次启用时自动把原 `navadmin/data/site.json` 的数据（3 个分类、24 个站点、4 个搜索引擎）导入为预置配置
+
+## 构建
+
+要求：JDK 21、Node.js 22+、pnpm。
+
+```bash
+cd plugin-nav
+./gradlew build          # Windows: gradlew.bat build
+```
+
+产物：`build/libs/plugin-nav-1.0.0.jar`（已包含 UI 资源、`extensions/` 预置对象与 pinyin4j 依赖）。
+
+其他常用任务：
+
+```bash
+./gradlew test           # Java 单元测试（NavRenderTest / NavPluginTest）
+./gradlew haloServer     # 需要本地 Docker，自动起 Halo 联调
+```
+
+## 安装到 Halo
+
+1. 在 Halo 2.27+ 的 Console →「插件」→ 上传 `plugin-nav-1.0.0.jar`，安装后启用。
+2. 启用后访问：
+   - 前台：`http://<你的站点>/nav`
+   - 后台：Console 左侧菜单「工具 → 网址导航」；直接打开 `http://<你的站点>/nav-admin` 也可以（需已登录 Halo）。
+3. 首次启用会由 Halo 创建预置 `NavConfig/default`（带 `halo.run/do-not-overwrite: "true"` 标签，插件重启/升级不会覆盖你在后台改过的配置）。
+
+> 如果 Console 左侧菜单里没看到「工具 → 网址导航」，把侧边栏向下滚动即可（它排在「系统」分组下面）。
+
+## 与原 Go 版的差异
+
+| 能力 | Go 版 (`navadmin`) | Halo 插件版 |
+|---|---|---|
+| 数据存储 | `data/site.json` + `.bak` 原子写 | Halo 自定义模型 `NavConfig`（`nav.halo.run/v1alpha1`） |
+| 登录 / 口令 | 独立口令 + 会话 Cookie | 不复用独立口令，使用 Halo 账号；具备权限的角色才可管理 |
+| 修改口令 | 后台「配置 → 修改口令」 | 已移除，请到 Halo 帐号设置修改密码 |
+| 退出登录 | 后台「退出」 | 已移除，使用 Console 自带退出 |
+| 发布静态页 | 写入 `public/index.html` | 前台由 Halo 实时渲染 `/nav`，无需发布；「导出 HTML」仍可按当前数据下载静态页 |
+| 后台入口 | `/admin` | Console 菜单「工具 → 网址导航」（iframe 内嵌 `/nav-admin`） |
+| 前台调色板 | 本机 `localStorage['nav-device-theme']` | 保持不变（仅影响本机） |
+| 分类/站点/引擎/Logo/页脚/拼音搜索/预览 | 全部保留 | 全部保留（页面模板与前端 JS 原样迁移） |
+
+## 接口
+
+### Console API（需要 Halo 登录 + 权限）
+
+Group：`console.api.nav.halo.run/v1alpha1`，前缀 `/apis/console.api.nav.halo.run/v1alpha1`
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/session` | 当前登录用户（`{authed:true, username}`） |
+| GET | `/state` | 读取配置 |
+| PUT | `/state` | 保存配置（`rev` 乐观锁，过期返回 409 + `{error, state}`；校验失败返回 400 + `{error}`） |
+| GET | `/export` | 导出 JSON（`nav-site.json`） |
+| GET | `/html` | 按当前已保存数据渲染并下载 `index.html` |
+
+权限：超级管理员默认可访问；其他用户需要管理员在「用户 → 角色」中为其分配角色模板 **管理网址导航**（`plugin-nav-role-manage`，由 `extensions/role-template.yaml` 提供）。角色模板按最小权限授权：`session` / `export` / `html` 只读（`get`），`state` 为 `get` + `update`。登录、改密、退出统一使用 Halo 账号，本插件不提供独立口令入口。
+
+### 页面路由
+
+| 路径 | 说明 |
+|---|---|
+| `GET /nav`、`GET /nav/` | 前台导航页（公开，`Cache-Control: no-store`） |
+| `GET /nav-admin` | 管理页面（需要已登录且具备管理权限的 Halo 用户） |
+
+## 数据模型
+
+`src/main/java/run/halo/nav/NavConfig.java` 定义扩展：
+
+```text
+apiVersion: nav.halo.run/v1alpha1
+kind: NavConfig
+metadata.name: default
+spec:
+  settings: { title, footer, logo, showClock, iconMode, faviconEnabled, engines[] }
+  groups: [{ id, name, disabled, items: [{ id, name, url, icon, iconHost, tint, letterColor, initial, disabled }] }]
+  updatedAt, rev
+```
+
+- 预置数据：`src/main/resources/extensions/nav-config.yaml`（由原 `navadmin/data/site.json` 转换；`faviconEnabled: false`）
+- `faviconEnabled`（默认 `false`）：是否允许在未单独设置图标时，按站点域名向第三方服务 `favicon.im` 请求图标。详见下文「隐私说明」。
+- 校验规则：`NavValidator`（URL 仅允许 http/https，图片仅允许 http(s) 或 png/jpeg/webp/gif 的 data URI，长度上限等，与原 Go 版 `normalize()` 一致）
+- 备份 / 迁移：Console →「插件」→ 本插件详情页查看/编辑 `NavConfig` 对象，或用后台「导出 JSON」
+
+## 目录结构
+
+```text
+plugin-nav/
+├── LICENSE（GPL-3.0）
+├── build.gradle / settings.gradle / gradle.properties
+├── gradlew / gradlew.bat / gradle/wrapper
+├── src/main/java/run/halo/nav/
+│   ├── NavPlugin.java           # 插件入口：注册/注销 NavConfig Scheme
+│   ├── NavConfig.java           # 自定义模型（spec / settings / groups / items / engines）
+│   ├── NavConfigService.java    # ReactiveExtensionClient 读写 + 乐观锁 + 默认配置
+│   ├── NavValidator.java        # 校验与规范化（移植自 store.go）
+│   ├── NavRender.java           # 前台/后台 HTML 渲染、页脚链接、徽标、拼音搜索键（移植自 render.go）
+│   ├── NavConsoleEndpoint.java  # Console API（CustomEndpoint，console.api.nav.halo.run）
+│   └── NavPageRouter.java       # /nav、/nav-admin 路由与登录校验
+├── src/main/resources/
+│   ├── plugin.yaml
+│   ├── logo.png
+│   ├── extensions/nav-config.yaml     # 预置迁移数据
+│   ├── extensions/role-template.yaml  # 角色模板 plugin-nav-role-manage
+│   └── web/nav.html / admin.html      # 原 nav.tmpl.html / admin.html（占位符化 + Halo 适配）
+├── src/test/java/run/halo/nav/        # 单元测试
+└── ui/                                # Console UI（Vue，菜单页面内嵌 /nav-admin）
+```
+
+## 隐私说明
+
+- 本插件不收集、不上传任何用户数据，没有自建统计或埋点。
+- 页面渲染完全在 Halo 服务端完成，`/nav` 与后台页面只读取本插件自己的 `NavConfig` 对象。
+- **唯一的第三方请求是 `favicon.im`，且默认关闭**：当后台「配置 → 基本信息 → 自动获取站点图标」被开启后，未单独设置图标的站点/搜索引擎会由访客浏览器直接向 `https://favicon.im/<域名>?size=64` 请求图标，此时访客的 IP、User-Agent 与所访问的域名会发送给该第三方服务。关闭时（默认）页面不发起任何第三方图标请求，徽标显示站点名称首字。
+- 站点图标推荐使用「更多设置 → 图标地址」自行填写 https 图片地址或上传本地图片（转换为内联 data URI 存在 Halo 中，不经过第三方）。
+- 访客在前台右上角调色板选择的配色、深浅色偏好只写入浏览器 `localStorage`（`nav-device-theme`、`nav-theme`），不会上传服务器。
+
+## 第三方依赖与许可
+
+| 组件 | 版本 | 许可 | 用途 |
+|---|---|---|---|
+| `com.belerweb:pinyin4j` | 2.5.1 | BSD 2-Clause | 由中文站点名生成全拼、分词拼音与首字母搜索键（已随 JAR 打包） |
+| Halo API (`run.halo.app:api`) | 2.27.4 | GPL-3.0 | 编译期依赖，由 Halo 运行时提供 |
+
+本插件以 GPL-3.0 发布，许可证全文见仓库根目录 [`LICENSE`](LICENSE)。
+
+## 卸载与数据清理
+
+- **禁用插件**（Console → 插件 → 停用）：`/nav`、`/nav-admin` 与 Console API 停止服务，`NavConfig/default` 保留不动；重新启用后数据仍在。
+- **卸载插件**（Console → 插件 → 卸载）：Halo 只移除插件 JAR，**不会自动删除自定义模型 `NavConfig/default`**，重新安装后可继续使用原数据。
+- 如彻底不想保留数据，卸载前后均可手动删除：Console → 插件 → 本插件 → 「自定义模型 / NavConfig」中删除 `default` 对象；或用 `kubectl`/API 删除 `navconfigs.nav.halo.run` 下的 `default`。删除后再次启用会按预置 `extensions/nav-config.yaml` 重新创建一份。
+- 迁移或备份：后台「配置 → 数据 → 导出 JSON」，或直接查看 `NavConfig/default` 的 `spec`。
+
+## 支持与反馈
+
+- 问题反馈：<https://github.com/eunsio/plugin-nav/issues>
+- 源码仓库：<https://github.com/eunsio/plugin-nav>
+- 安装、升级中遇到问题请附上 Halo 版本、插件版本与相关日志（Console → 系统 → 日志）。
+
+## 已知说明
+
+- 目标 Halo：`>=2.27.0`（`run.halo.tools.platform:plugin:2.27.4`，Java 21）；本地在 Halo 2.27.4 + H2 上实测通过。
+- 本地验证覆盖：插件安装启用、预置数据导入、`/nav`、`/nav-admin`、Console 菜单内嵌页面、`/state` 保存/乐观锁 409/校验 400、导出 JSON/HTML、重启后配置保留。

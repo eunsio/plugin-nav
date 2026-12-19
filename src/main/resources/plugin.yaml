@@ -1,0 +1,19 @@
+apiVersion: plugin.halo.run/v1alpha1
+kind: Plugin
+metadata:
+  name: plugin-nav
+spec:
+  enabled: true
+  requires: ">=2.27.0"
+  author:
+    name: liix
+    website: https://eunsio.github.io
+  logo: logo.png
+  homepage: https://github.com/eunsio/plugin-nav
+  repo: https://github.com/eunsio/plugin-nav
+  issues: https://github.com/eunsio/plugin-nav/issues
+  displayName: "网址导航"
+  description: "将独立导航站迁移为 Halo 插件：站点、分类、搜索引擎与外观配置保存在 Halo 自定义模型中，前台页面 /nav，后台管理入口在 Console 左侧菜单。"
+  license:
+    - name: "GPL-3.0"
+      url: "https://www.gnu.org/licenses/gpl-3.0.html"

@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>导航后台</title>
+<link rel="icon" href="__NAV_LOGO__">
+<style>
+  :root{
+    --bg:#f5f7fa;
+    --surface:#ffffff;
+    --text:#14171c;
+    --muted:#7b8391;
+    --line:rgba(17,19,23,.09);
+    --accent:#3b5bfd;
+    --accent-soft:rgba(59,91,253,.09);
+    --danger:#d64545;
+    --ok:#1f9d63;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  /* 始终预留滚动条位置，切换标签页引起页面变高变矮时不会左右晃动 */
+  html{scrollbar-gutter:stable}
+  [hidden]{display:none!important}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 50% -12%, rgba(110,140,255,.12), transparent 62%),
+      linear-gradient(170deg,#fbfcff,#eef2f9);
+    background-attachment:fixed;
+    color:var(--text);
+    font:14px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;cursor:pointer}
+  input,select{font:inherit;color:inherit}
+
+  /* ---------- 按钮 ---------- */
+  .btn{
+    height:38px;padding:0 16px;border:1px solid var(--line);border-radius:9px;
+    background:#fff;color:var(--text);white-space:nowrap;flex:none;
+    transition:background .18s, border-color .18s, color .18s, opacity .18s;
+  }
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.06);color:#fff}
+  .btn.block{width:100%}
+  .btn:disabled{opacity:.62;cursor:not-allowed;filter:none}
+  .btn.sm{height:32px;padding:0 12px;font-size:12.5px;border-radius:8px;display:inline-flex;align-items:center;gap:5px}
+  .admin-foot a{
+    color:inherit;text-decoration:underline;text-decoration-thickness:1px;
+    text-decoration-color:color-mix(in srgb, currentColor 42%, transparent);
+    text-underline-offset:3px;transition:color .18s ease, text-decoration-color .18s ease;
+  }
+  .admin-foot a:hover{color:var(--accent);text-decoration-color:var(--accent)}
+  .admin-foot:empty{display:none}
+  .admin-foot{margin-top:auto;padding:26px 0 6px;text-align:center;font-size:12px;letter-spacing:.02em;color:var(--muted);opacity:.85}
+  /* 嵌入 Halo Console（?embed=1）：隐藏与 Console 重复的品牌区和页脚，保留保存按钮 */
+  body.embed .brand{display:none}
+  body.embed header.top{padding:12px 0 10px}
+  body.embed .admin-foot{display:none}
+
+  /* ---------- 主框架 ---------- */
+  .shell{max-width:1080px;margin:0 auto;padding:0 24px 24px;min-height:100vh;display:flex;flex-direction:column}
+  header.top{
+    display:flex;align-items:center;gap:14px;
+    padding:22px 0 14px;
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:600;letter-spacing:.03em;white-space:nowrap;flex:none}
+  .brand .brand-logo{width:24px;height:24px;object-fit:contain;flex:none;display:block}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+  .dirty{font-size:12px;color:#b26a00;background:#fff4e0;border:1px solid #ffe0b3;border-radius:999px;padding:2px 10px;white-space:nowrap;flex:none}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+  .tabs button{
+    border:0;background:transparent;padding:9px 14px;border-radius:9px 9px 0 0;
+    color:var(--muted);font-size:13.5px;position:relative;
+  }
+  .tabs button.active{color:var(--text);font-weight:600}
+  .tabs button.active::after{
+    content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--accent);border-radius:2px;
+  }
+
+  /* ---------- 分组 ---------- */
+  .group{
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px 12px;margin-bottom:14px;
+    box-shadow:0 10px 24px -22px rgba(17,19,23,.5);
+  }
+  .group-head{
+    display:flex;align-items:center;gap:9px;
+    padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line);
+  }
+  /* 折叠后标题行收紧，不保留底部分隔线的留白；用直接显隐代替高度过渡，避免低端设备上出现闪烁/拉丝 */
+  .group:not(.open) .group-head{padding-bottom:0;margin-bottom:0;border-bottom-color:transparent}
+  .gfold{
+    flex:none;width:24px;height:24px;padding:0;border:0;border-radius:7px;background:transparent;
+    color:var(--muted);display:grid;place-items:center;
+    transition:background .15s, color .15s;
+  }
+  .gfold svg{width:14px;height:14px;display:block;transform:rotate(-90deg);transition:transform .2s ease}
+  .group.open .gfold svg{transform:rotate(0)}
+  .gfold:hover{color:var(--text);background:color-mix(in srgb, var(--accent) 7%, transparent)}
+  .gfold:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .group-body{display:none}
+  .group.open .group-body{display:block}
+  .gdot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .gname{
+    width:170px;height:30px;padding:0 7px;border:1px solid transparent;border-radius:7px;
+    background:transparent;font-size:14px;font-weight:600;color:var(--text);
+  }
+  .gname:hover{border-color:var(--line)}
+  .gname:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-soft)}
+  .count{
+    flex:none;font-size:11px;color:var(--muted);background:rgba(17,19,23,.05);
+    border-radius:999px;padding:2px 9px;line-height:1.35;font-variant-numeric:tabular-nums;
+  }
+  .group-head .spacer{margin-left:auto}
+
+  .mini{
+    height:26px;min-width:26px;padding:0 8px;border:1px solid var(--line);border-radius:7px;
+    background:#fff;color:var(--muted);font-size:12px;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    transition:color .15s, border-color .15s, background .15s, opacity .15s, box-shadow .15s;
+  }
+  .mini svg{width:13px;height:13px;flex:none;display:block}
+  .mini.icon{width:26px;padding:0}
+  .mini:hover{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb, var(--accent) 5%, #fff)}
+  .mini:active{transform:translateY(.5px)}
+  .mini.danger:hover{color:var(--danger);border-color:var(--danger);background:color-mix(in srgb, var(--danger) 6%, #fff)}
+  .mini.primary{color:var(--accent);border-color:color-mix(in srgb, var(--accent) 35%, transparent);background:var(--accent-soft);padding:0 9px;font-weight:500}
+  .mini.primary:hover{background:color-mix(in srgb, var(--accent) 14%, #fff)}
+  .mini.primary-soft{color:var(--accent);border-color:color-mix(in srgb, var(--accent) 35%, transparent);background:var(--accent-soft);font-weight:500}
+  .mini.primary-soft:hover{background:color-mix(in srgb, var(--accent) 14%, #fff)}
+  .mini[aria-expanded="true"]{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+
+  /* 拖动手柄与拖拽落点提示 */
+  .drag{
+    flex:none;width:14px;height:26px;display:inline-grid;place-items:center;
+    color:var(--muted);opacity:.28;cursor:default;user-select:none;
+    transition:opacity .15s, color .15s;
+  }
+  .drag svg{width:12px;height:12px;display:block}
+  .drag:hover{opacity:.95;color:var(--text)}
+  .item:hover .drag{opacity:.8}
+  .dragging{opacity:.4!important}
+  .item.drop-before{box-shadow:inset 0 2px 0 0 var(--accent)!important}
+  .item.drop-after{box-shadow:inset 0 -2px 0 0 var(--accent)!important}
+  .gacts{display:flex;align-items:center;gap:3px;flex:none}
+
+  .items{display:flex;flex-direction:column}
+  .item{
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 4px;border-radius:8px;
+    transition:background .15s ease;
+  }
+  .item + .item{box-shadow:inset 0 1px 0 rgba(17,19,23,.045)}
+  .item:hover{background:color-mix(in srgb, var(--accent) 4.5%, #fff);box-shadow:none}
+  .item:hover + .item{box-shadow:none}
+  .item.open{background:color-mix(in srgb, var(--accent) 4.5%, #fff);box-shadow:none}
+  .item.open + .item{box-shadow:none}
+  .item.disabled .badge,.item.disabled .iname,.item.disabled .iurl{opacity:.45}
+  .item.disabled .iname{text-decoration:line-through}
+  .item .iacts .mini.toggle.on{color:var(--danger);border-color:color-mix(in srgb, var(--danger) 45%, transparent);background:color-mix(in srgb, var(--danger) 7%, #fff);opacity:1}
+  .badge{
+    position:relative;flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+    background:#fff;border:1px solid rgba(17,19,23,.14);color:#4d5663;
+    font-size:13px;font-weight:600;overflow:hidden;
+  }
+  .badge .ph{transition:opacity .2s ease}
+  .badge img{position:absolute;width:18px;height:18px;object-fit:contain;opacity:0;transition:opacity .2s ease}
+  .badge.ok img{opacity:1}
+  .badge.ok .ph{opacity:0}
+  .item .iname{width:160px;flex:none}
+  .item .iurl{flex:1;min-width:120px}
+  .item input[type=text],.item input[type=url]{
+    height:31px;padding:0 9px;border:1px solid transparent;border-radius:7px;background:transparent;
+    font-size:13px;min-width:0;
+  }
+  .item input.iname{font-weight:500;color:var(--text)}
+  .item input.iurl{color:var(--muted);font-size:12.5px}
+  .item input.iurl:focus{color:var(--text);font-size:13px}
+  .item input:hover{border-color:var(--line);background:#fff}
+  .item input:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-soft)}
+  .iacts{display:flex;align-items:center;gap:2px;flex:none;margin-left:2px}
+
+  /* 有鼠标时：行内按钮平时收敛，悬停或聚焦时才突出，列表更安静 */
+  @media (hover:hover) and (pointer:fine){
+    .item .iacts .mini{opacity:.45}
+    .item:hover .iacts .mini,.item:focus-within .iacts .mini,.item.open .iacts .mini{opacity:1}
+  }
+
+  .empty-row{padding:18px 6px 14px;text-align:center;font-size:12.5px;color:var(--muted)}
+
+  /* 更多设置面板：统一 12px 间距、32px 控件高度，四列左右边缘对齐 */
+  .adv{
+    flex:0 0 100%;width:100%;
+    margin:4px 0;padding:12px 14px;
+    background:color-mix(in srgb, var(--accent) 3.5%, #fafbff);
+    border:1px dashed color-mix(in srgb, var(--accent) 24%, var(--line));
+    border-radius:9px;
+  }
+  .adv[hidden]{display:none}
+  .adv-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .adv-title{font-size:12px;font-weight:600;color:var(--text);flex:none}
+  .adv-tip{flex:1;min-width:0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 前两列按比例填满剩余宽度，颜色两列按内容宽度排在最右，右缘与面板内边距齐平 */
+  .adv-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto auto;gap:12px;align-items:end}
+  .adv-field{display:flex;flex-direction:column;gap:6px;font-size:11.5px;line-height:16px;color:var(--muted);min-width:0}
+  .adv-field.adv-full{grid-column:1 / -1}
+  .adv-field > span{height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .adv-field input[type=text]{
+    height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:#fff;
+    font-size:12.5px;color:var(--text);min-width:0;width:100%;
+  }
+  .adv-field input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .adv-inline{display:flex;align-items:center;gap:8px;min-width:0}
+  .adv-inline input[type=text]{flex:1;min-width:0}
+  .adv-field input[type=color]{
+    display:block;width:40px;height:32px;padding:2px;border:1px solid var(--line);border-radius:7px;
+    background:#fff;cursor:pointer;flex:none;
+  }
+  .adv-field .mini{flex:none;height:32px;padding:0 10px;border-radius:7px}
+  .adv-file{flex:none;cursor:pointer;height:32px}
+  .adv-file input{display:none}
+  .add-group{
+    width:100%;height:42px;border:1px dashed color-mix(in srgb, var(--accent) 35%, transparent);border-radius:12px;
+    background:transparent;color:var(--accent);font-size:13px;
+    transition:background .15s, border-color .15s;
+  }
+  .add-group:hover{background:var(--accent-soft);border-color:var(--accent)}
+
+  /* ---------- 外观 ---------- */
+  .panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:18px 20px;margin-bottom:14px;
+  }
+  .panel h2{margin:0 0 14px;font-size:13.5px;font-weight:600}
+  .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ctl{display:flex;flex-direction:column;gap:6px}
+  .ctl > span{font-size:12px;color:var(--muted)}
+  .ctl input[type=text]{
+    height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  }
+  .ctl input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .logo-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo-preview{
+    flex:none;width:54px;height:54px;border-radius:14px;border:1px solid var(--line);
+    background:#fff;display:grid;place-items:center;overflow:hidden;
+    box-shadow:0 10px 20px -16px rgba(17,19,23,.5);
+  }
+  .logo-preview img{width:100%;height:100%;object-fit:cover;display:block}
+  .logo-fields{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
+  .logo-fields input[type=text]{
+    height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;
+    font-size:12.5px;outline:none;width:100%;
+  }
+  .logo-fields input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .logo-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .color input[type=color]{
+    width:40px;height:34px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;
+  }
+  .color code{font-size:12px;color:var(--muted)}
+  .switch{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);cursor:pointer}
+  .switch input{width:16px;height:16px;accent-color:var(--accent)}
+
+  /* 预设配色卡片（后台与前台调色板同一套） */
+  .preset-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .preset{
+    display:flex;align-items:center;gap:8px;min-width:0;
+    padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;
+    font-size:12.5px;color:var(--text);text-align:left;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+  }
+  .preset .sw{
+    position:relative;flex:none;width:22px;height:22px;border-radius:6px;
+    border:1px solid rgba(17,19,23,.10);
+  }
+  .preset .sw b{
+    position:absolute;right:3px;bottom:3px;width:6px;height:6px;border-radius:50%;
+    box-shadow:0 0 0 1.5px rgba(255,255,255,.88);
+  }
+  .preset .plab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .preset:hover{border-color:color-mix(in srgb, var(--accent) 45%, transparent)}
+  .preset.active{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft);font-weight:600}
+  .panel h2.sub{margin-top:18px}
+
+  /* 搜索引擎：默认一排勾选卡片，右上角「编辑」才展开增删改 */
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .panel-head h2{margin:0}
+  .engine-grid{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .engine-chip{
+    display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px 0 9px;
+    border:1px solid var(--line);border-radius:9px;background:#fff;
+    font-size:13px;color:var(--text);cursor:pointer;user-select:none;
+    transition:border-color .15s, background .15s, color .15s;
+  }
+  .engine-chip:hover{border-color:color-mix(in srgb, var(--accent) 45%, transparent)}
+  .engine-chip input{width:15px;height:15px;accent-color:var(--accent);margin:0}
+  .engine-chip img{width:16px;height:16px;object-fit:contain;border-radius:3px}
+  .engine-chip:has(input:checked){border-color:color-mix(in srgb, var(--accent) 45%, transparent);background:var(--accent-soft)}
+  .engine-chip.off{color:var(--muted)}
+  .engine-chip.off img{opacity:.4;filter:grayscale(1)}
+
+  .engine-editor{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+  .engine-list{display:flex;flex-direction:column;gap:8px}
+  .engine-row{
+    border:1px solid var(--line);border-radius:10px;background:#fff;
+    padding:7px 10px 10px;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .engine-row:hover{border-color:color-mix(in srgb, var(--accent) 24%, var(--line))}
+  .engine-row:focus-within{border-color:color-mix(in srgb, var(--accent) 40%, var(--line));box-shadow:0 8px 20px -18px rgba(17,19,23,.5)}
+  .er-head{display:flex;align-items:center;gap:6px;min-height:28px}
+  .ebadge{
+    flex:none;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    background:#f7f8fb;border:1px solid var(--line);color:var(--muted);font-size:13px;overflow:hidden;
+  }
+  .ebadge img{width:16px;height:16px;object-fit:contain}
+  .ename-text{
+    flex:1;min-width:0;padding:0 5px;font-size:13px;font-weight:500;color:var(--text);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .edef{flex:none;font-size:11px;line-height:1.4;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 8px}
+  .eoff{flex:none;font-size:11px;line-height:1.4;color:var(--muted);background:rgba(17,19,23,.05);border-radius:999px;padding:1px 8px}
+  .er-fields{
+    display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.55fr) minmax(0,1.15fr) minmax(0,1.15fr);
+    gap:8px 10px;margin-top:8px;padding-top:9px;border-top:1px dashed var(--line);
+  }
+  .er-field{display:flex;flex-direction:column;gap:4px;font-size:10.5px;color:var(--muted);min-width:0;letter-spacing:.02em}
+  .er-field em{font-style:normal;opacity:.65;margin-left:3px}
+  .er-field input{
+    height:30px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:#fbfcfe;
+    font-size:12.5px;color:var(--text);min-width:0;width:100%;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+  }
+  .er-field input:hover{background:#fff;border-color:color-mix(in srgb, var(--accent) 25%, var(--line))}
+  .er-field input:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-soft)}
+  .er-field input.esearch,.er-field input.ehome,.er-field input.eicon{
+    font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;font-size:11.5px;
+  }
+  .er-field input.invalid{border-color:color-mix(in srgb, var(--danger) 60%, transparent);background:color-mix(in srgb, var(--danger) 3%, #fff)}
+  .er-field input.invalid:focus{box-shadow:0 0 0 3px color-mix(in srgb, var(--danger) 14%, transparent)}
+  .er-msg{
+    grid-column:1 / -1;margin:0;display:flex;align-items:center;gap:6px;
+    font-size:11px;color:var(--danger);line-height:1.4;
+  }
+  .er-msg::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:var(--danger)}
+  .er-msg[hidden]{display:none}
+  @media (max-width:960px){
+    .er-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  .hint{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+
+  /* ---------- 分类选项卡与批量编辑 ---------- */
+  .sites-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+  .cat-tabs{display:flex;align-items:center;gap:6px;flex:1;min-width:0;flex-wrap:wrap}
+  .cat-tab{
+    display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;max-width:220px;
+    border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--muted);
+    font-size:12.5px;line-height:1;transition:border-color .15s, background .15s, color .15s;
+  }
+  .cat-tab:hover{border-color:color-mix(in srgb, var(--accent) 40%, transparent);color:var(--text)}
+  .cat-tab.active{border-color:var(--accent);background:var(--accent-soft);color:var(--text);font-weight:600}
+  .cat-tab .cat-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cat-tab .cat-count{
+    flex:none;font-size:11px;line-height:1.45;padding:0 6px;border-radius:999px;
+    background:rgba(17,19,23,.06);color:var(--muted);font-variant-numeric:tabular-nums;font-weight:500;
+  }
+  .cat-tab.active .cat-count{background:color-mix(in srgb, var(--accent) 16%, transparent);color:var(--accent)}
+  .cat-tab.cat-sel{cursor:pointer;user-select:none}
+  .cat-tab.cat-sel.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--text);font-weight:600}
+  .cat-tab.cat-sel.sel .cat-count{background:color-mix(in srgb, var(--accent) 16%, transparent);color:var(--accent)}
+  .cat-tab.cat-sel .gsel{flex:none;width:15px;height:15px;accent-color:var(--accent);margin:0;cursor:pointer}
+  .cat-off{
+    flex:none;font-size:10.5px;line-height:1.55;padding:0 6px;border-radius:999px;white-space:nowrap;
+    color:var(--danger);background:color-mix(in srgb, var(--danger) 8%, #fff);
+  }
+  .cat-tab.off{border-style:dashed}
+  .cat-tab.off .cat-name{opacity:.6;text-decoration:line-through}
+  .cat-tab.off.active,.cat-tab.off.sel{border-style:solid;border-color:var(--accent)}
+  .group-edit .gacts{display:none}
+  .sites-tools{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+  .btn.sm svg{width:14px;height:14px;flex:none;display:block}
+  .btn.sm.primary-soft{color:var(--accent);border-color:color-mix(in srgb, var(--accent) 35%, transparent);background:var(--accent-soft)}
+  .edit-bar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    margin:0 0 12px;padding:8px 10px;
+    border:1px solid color-mix(in srgb, var(--accent) 24%, var(--line));border-radius:10px;
+    background:color-mix(in srgb, var(--accent) 3.5%, #fff);
+  }
+  .edit-all{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text);cursor:pointer;user-select:none;flex:none}
+  .edit-all input{width:15px;height:15px;accent-color:var(--accent);margin:0;cursor:pointer}
+  .edit-count{font-size:12px;color:var(--muted);min-width:58px;flex:none;font-variant-numeric:tabular-nums}
+  .edit-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .edit-acts .mini{height:30px;padding:0 10px;gap:5px;font-size:12px;border-radius:8px}
+  .edit-acts .mini svg{width:13px;height:13px}
+  .edit-acts .mini:disabled{opacity:.42;cursor:not-allowed;color:var(--muted);border-color:var(--line);background:#fff}
+  .edit-acts .mini.danger:hover{color:var(--danger);border-color:var(--danger);background:color-mix(in srgb, var(--danger) 6%, #fff)}
+  .isel-wrap{flex:none;width:22px;height:26px;display:grid;place-items:center;cursor:pointer}
+  .isel{width:15px;height:15px;accent-color:var(--accent);margin:0;cursor:pointer}
+  .item.selected{background:color-mix(in srgb, var(--accent) 6%, #fff);box-shadow:none}
+  .item.selected + .item{box-shadow:none}
+  .itag{
+    flex:none;font-size:10.5px;line-height:1.55;padding:0 7px;border-radius:999px;
+    color:var(--muted);background:rgba(17,19,23,.06);white-space:nowrap;
+  }
+  .itag.off{color:var(--danger);background:color-mix(in srgb, var(--danger) 8%, #fff)}
+  .editing .item .adv{display:none!important}
+  .editing .item .iacts{display:none}
+  .editing .item .iurl{opacity:.85}
+
+  /* ---------- 预览 ---------- */
+  .preview-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .preview-bar .hint{margin:0}
+  iframe#preview{
+    width:100%;height:calc(100vh - 230px);min-height:420px;border:1px solid var(--line);
+    border-radius:14px;background:#fff;box-shadow:0 18px 40px -30px rgba(17,19,23,.5);
+  }
+
+  /* ---------- 提示消息（可叠加） ---------- */
+  .toast-stack{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    z-index:80;pointer-events:none;width:max-content;max-width:min(92vw,440px);
+  }
+  .toast-item{
+    pointer-events:auto;cursor:pointer;
+    display:flex;align-items:center;gap:9px;
+    padding:9px 14px 9px 10px;border-radius:12px;
+    background:var(--surface);border:1px solid var(--line);
+    box-shadow:0 16px 36px -20px rgba(17,19,23,.55),0 2px 8px rgba(17,19,23,.06);
+    font-size:12.5px;line-height:1.45;color:var(--text);
+    opacity:0;transform:translateY(10px) scale(.98);
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast-item.show{opacity:1;transform:none}
+  .toast-ic{
+    flex:none;width:19px;height:19px;border-radius:50%;
+    display:grid;place-items:center;color:#fff;background:var(--ok);
+  }
+  .toast-ic svg{width:11px;height:11px;display:block}
+  .toast-item.err .toast-ic{background:var(--danger)}
+  .toast-msg{min-width:0;word-break:break-word}
+
+  /* ---------- 确认 / 选择对话框 ---------- */
+  .dlg-mask{
+    position:fixed;inset:0;z-index:90;padding:20px;
+    display:grid;place-items:center;
+    background:rgba(17,19,23,.32);backdrop-filter:blur(2px);
+    animation:dlgFade .16s ease;
+  }
+  .dlg{
+    width:min(100%,400px);max-height:calc(100vh - 40px);overflow:auto;
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:18px 18px 16px;
+    box-shadow:0 28px 70px -28px rgba(17,19,23,.55),0 2px 8px rgba(17,19,23,.06);
+    animation:dlgPop .18s ease;
+  }
+  .dlg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .dlg-head h3{margin:0;font-size:15px;font-weight:600;color:var(--text)}
+  .dlg-x{
+    flex:none;width:28px;height:28px;padding:0;border:0;border-radius:8px;
+    background:transparent;color:var(--muted);display:grid;place-items:center;
+    transition:background .15s, color .15s;
+  }
+  .dlg-x:hover{background:var(--accent-soft);color:var(--accent)}
+  .dlg-x svg{width:14px;height:14px}
+  .dlg-msg{margin:0 0 4px;font-size:13px;line-height:1.65;color:var(--muted);white-space:pre-line}
+  .dlg-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .dlg-foot .btn{height:34px;padding:0 15px;font-size:12.5px;border-radius:8px}
+  .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  .btn.danger:hover{filter:brightness(1.06);color:#fff}
+  .dlg-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:260px;overflow:auto}
+  .dlg-opt{
+    display:flex;align-items:center;gap:9px;padding:8px 10px;
+    border:1px solid var(--line);border-radius:9px;background:#fff;
+    font-size:13px;cursor:pointer;transition:border-color .15s, background .15s;
+  }
+  .dlg-opt:hover{border-color:color-mix(in srgb, var(--accent) 42%, transparent)}
+  .dlg-opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+  .dlg-opt input{accent-color:var(--accent);margin:0;flex:none}
+  .dlg-opt-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+  .dlg-tag{flex:none;font-size:10.5px;color:var(--muted);background:rgba(17,19,23,.06);border-radius:999px;padding:1px 7px}
+  .dlg-count{flex:none;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  @keyframes dlgFade{from{opacity:0}to{opacity:1}}
+  @keyframes dlgPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  @media (max-width:720px){
+    .toast-stack{bottom:16px}
+  }
+
+  @media (max-width:720px){
+    .shell{padding:0 12px 20px}
+
+    /* 窄屏：标题与「未保存」占第一行，保存按钮等宽铺满第二行，文字不再竖排换行 */
+    header.top{flex-wrap:wrap;gap:8px 10px;padding:14px 0 10px}
+    .brand{font-size:14px;gap:7px}
+    .brand .brand-logo{width:22px;height:22px}
+    .dirty{padding:1px 9px;font-size:11.5px}
+    .top-actions{order:3;width:100%;margin-left:0;gap:8px}
+    .top-actions .btn{flex:1;min-width:0;height:36px;padding:0 8px;font-size:13px}
+    .tabs{margin-bottom:14px}
+    .tabs button{flex:1;padding:9px 6px;text-align:center}
+
+    .row,.row.three{grid-template-columns:1fr}
+    .preset-grid{grid-template-columns:1fr 1fr}
+    .er-fields{grid-template-columns:1fr;padding-left:0}
+    .adv-grid{grid-template-columns:1fr 1fr}
+    .adv-tip{display:none}
+    .gacts{gap:2px}
+    .gacts .mini.icon{width:24px}
+    .gacts .mini.primary{padding:0 7px}
+    .gfold{width:22px;height:22px}
+
+    /* 窄屏：分组头不再换行，隐藏计数 */
+    .group-head{flex-wrap:nowrap;gap:5px}
+    .group-head .count{display:none}
+    .group-head .gname{width:auto;flex:1;min-width:0}
+    .group{padding:12px 10px 12px}
+
+    /* 窄屏：名称与链接分两行，按钮留在名称右侧 */
+    .item{
+      flex-wrap:wrap;
+      row-gap:4px;
+      gap:5px;
+      padding:8px 0;
+      border-bottom:1px solid var(--line);
+      border-radius:0;
+    }
+    .item:last-child{border-bottom:0}
+    .item + .item,.item:hover + .item,.item.open + .item{box-shadow:none}
+    .item:hover,.item.open{background:transparent}
+    .item .drag,.item .isel-wrap{order:1}
+    .item .badge{order:2}
+    .item .iname{order:3;flex:1;width:auto;min-width:80px}
+    .item .iacts{order:4;margin-left:0}
+    .item .iacts .mini{opacity:1}
+    .item .iurl{order:9;flex:0 0 calc(100% - 24px);width:calc(100% - 24px);margin-left:24px}
+    .item .adv{order:10;margin:4px 0 6px}
+    .sites-bar{gap:8px;margin-bottom:10px}
+    .cat-tab{height:30px;padding:0 9px;font-size:12px}
+    .edit-bar{padding:7px 8px;gap:8px}
+    .edit-count{min-width:0}
+    .edit-acts{width:100%;margin-left:0;justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <header class="top" id="adminTop">
+    <div class="brand"><img class="brand-logo" id="adminBrandLogo" src="__NAV_LOGO__" alt=""><span>导航后台</span></div>
+    <span class="dirty" id="dirty" hidden>未保存</span>
+    <div class="top-actions">
+      <button class="btn" id="btnSave">保存</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="sites" class="active" type="button">站点</button>
+    <button data-tab="config" type="button">配置</button>
+    <button data-tab="preview" type="button">预览</button>
+  </nav>
+
+  <section id="tab-sites">
+    <div class="sites-bar">
+      <div class="cat-tabs" id="catTabs" role="tablist" aria-label="站点分类"></div>
+      <div class="sites-tools">
+        <button class="btn sm" id="addGroup" type="button" title="新建分类">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.2l2 2.2h7.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M12 11v5m-2.5-2.5h5"/></svg>
+          <span>新建分类</span>
+        </button>
+        <button class="btn sm" id="btnEditGroups" type="button" title="编辑分类（顶级模块）：多选后批量删除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m13.5 7.5 3 3"/></svg>
+          <span>编辑</span>
+        </button>
+      </div>
+    </div>
+    <div class="edit-bar" id="groupEditBar" hidden>
+      <label class="edit-all"><input type="checkbox" id="gselAll">全选分类</label>
+      <span class="edit-count" id="gselCount">已选 0 项</span>
+      <div class="edit-acts">
+        <button class="mini" data-gbatch="disable" type="button" title="禁用选中的分类（前台不显示）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c5.9 0 9.5 6 9.5 6a16.6 16.6 0 0 1-2.5 3.2M6.3 7.3A16.4 16.4 0 0 0 2.5 12S6.1 18 12 18c1.3 0 2.5-.3 3.6-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          <span>禁用</span>
+        </button>
+        <button class="mini" data-gbatch="enable" type="button" title="启用选中的分类">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12s-3.6 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+          <span>启用</span>
+        </button>
+        <button class="mini danger" data-gbatch="delete" type="button" title="删除选中的分类及其全部站点">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 11v4.6M14 11v4.6"/></svg>
+          <span>删除</span>
+        </button>
+      </div>
+    </div>
+    <div class="edit-bar" id="editBar" hidden>
+      <label class="edit-all"><input type="checkbox" id="selAll">全选</label>
+      <span class="edit-count" id="selCount">已选 0 项</span>
+      <div class="edit-acts">
+        <button class="mini" data-batch="copy" type="button" title="复制选中的站点到指定分类">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 9V6.2A2.2 2.2 0 0 0 12.8 4H6.2A2.2 2.2 0 0 0 4 6.2v6.6A2.2 2.2 0 0 0 6.2 15H9"/></svg>
+          <span>复制</span>
+        </button>
+        <button class="mini" data-batch="move" type="button" title="移动选中的站点到指定分类">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.2l2 2.2h7.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M9.5 13.5h5m0 0-2-2m2 2-2 2"/></svg>
+          <span>移动</span>
+        </button>
+        <button class="mini" data-batch="disable" type="button" title="禁用选中的站点（前台不显示）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c5.9 0 9.5 6 9.5 6a16.6 16.6 0 0 1-2.5 3.2M6.3 7.3A16.4 16.4 0 0 0 2.5 12S6.1 18 12 18c1.3 0 2.5-.3 3.6-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          <span>禁用</span>
+        </button>
+        <button class="mini" data-batch="enable" type="button" title="启用选中的站点">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12s-3.6 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+          <span>启用</span>
+        </button>
+        <button class="mini danger" data-batch="delete" type="button" title="删除选中的站点">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 11v4.6M14 11v4.6"/></svg>
+          <span>删除</span>
+        </button>
+      </div>
+    </div>
+    <div id="groups"></div>
+  </section>
+
+  <section id="tab-config" hidden>
+    <div class="panel">
+      <h2>基本信息</h2>
+      <div class="row">
+        <label class="ctl"><span>页面标题</span><input type="text" id="sTitle"></label>
+        <label class="ctl"><span>页脚文字</span><input type="text" id="sFooter"></label>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <label class="switch"><input type="checkbox" id="sClock">显示时间与日期</label>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <label class="switch"><input type="checkbox" id="sFavicon">自动获取站点图标（第三方服务 favicon.im）</label>
+      </div>
+      <p class="hint">开启后，未单独设置图标的站点会按域名向第三方服务 favicon.im 请求图标，访客打开导航页时其 IP 与所访问的域名会发送给该服务；默认关闭，仅显示首字或你自行设置的图标。</p>
+    </div>
+
+    <div class="panel">
+      <h2>网站 Logo</h2>
+      <div class="logo-row">
+        <div class="logo-preview"><img id="logoPreview" alt="Logo 预览"></div>
+        <div class="logo-fields">
+          <input type="text" id="cfgLogo" placeholder="图片地址（https://…）或上传本地图片，留空使用默认 Logo" spellcheck="false" aria-label="网站 Logo 地址">
+          <div class="logo-actions">
+            <label class="btn sm" for="logoFile">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 19h14"/></svg>
+              上传图片
+            </label>
+            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <button class="btn sm" id="logoReset" type="button">恢复默认</button>
+            <span class="hint" id="logoHint" style="margin:0">建议正方形 PNG / WebP，200KB 以内</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>搜索引擎</h2>
+        <button class="mini" id="toggleEngineEdit" type="button">编辑</button>
+      </div>
+      <div class="engine-grid" id="engineGrid"></div>
+      <div class="engine-editor" id="engineEditor" hidden>
+        <div class="engine-list" id="engineList"></div>
+        <button class="btn" id="addEngine" type="button" style="margin-top:10px">+ 添加搜索引擎</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>数据</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnExport" type="button">导出 JSON</button>
+        <button class="btn" id="btnHtml" type="button">导出 HTML</button>
+      </div>
+      <p class="hint">数据保存在 Halo 自定义模型 NavConfig 中，保存后自动持久化；导出 HTML 会按当前已保存的数据生成静态页。</p>
+    </div>
+  </section>
+
+  <section id="tab-preview" hidden>
+    <div class="preview-bar">
+      <button class="btn" id="btnRefresh" type="button">刷新预览</button>
+      <span class="hint" id="previewHint">预览使用的是已保存的数据，改完记得先保存</span>
+    </div>
+    <iframe id="preview" title="预览"></iframe>
+  </section>
+  <footer class="admin-foot" id="adminFooter"><!--ADMIN_FOOTER--></footer>
+</div>
+
+<div class="dlg-mask" id="uiDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="uiDlgTitle">
+    <div class="dlg-head">
+      <h3 id="uiDlgTitle"></h3>
+      <button class="dlg-x" id="uiDlgX" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body" id="uiDlgBody"></div>
+    <div class="dlg-foot" id="uiDlgFoot"></div>
+  </div>
+</div>
+<div class="toast-stack" id="toast" aria-live="polite"></div>
+
+<!--NAV_BOOT-->
+<script>
+let state = null;
+let dirty = false;
+
+const $ = sel => document.querySelector(sel);
+const toastEl = $('#toast');
+const dirtyEl = $('#dirty');
+
+/* 本机调色板偏好（与前台 localStorage 键 nav-device-theme 共用）：后台不再提供配色设置，
+   统一使用本机在导航页调色板选过的配色；未选过时使用默认配色（晨雾蓝）。 */
+const ADMIN_DEVICE_KEY = 'nav-device-theme';
+const ADMIN_PRESETS = [
+  { id: 'mist',   accent: '#3b5bfd', bgTop: '#f8fbff', bgBottom: '#e3e9f4' },
+  { id: 'mint',   accent: '#0d9488', bgTop: '#f5fdfc', bgBottom: '#dff0ef' },
+  { id: 'forest', accent: '#12925f', bgTop: '#f6fdf9', bgBottom: '#e0eee6' },
+  { id: 'violet', accent: '#7c5cf5', bgTop: '#fbf9ff', bgBottom: '#eae4f7' },
+  { id: 'peach',  accent: '#dd5f38', bgTop: '#fff9f5', bgBottom: '#f7e7dc' },
+  { id: 'sand',   accent: '#b8730c', bgTop: '#fffdf6', bgBottom: '#f2ead8' },
+  { id: 'berry',  accent: '#d9437c', bgTop: '#fff8fb', bgBottom: '#f7e3ed' },
+  { id: 'slate',  accent: '#4b5563', bgTop: '#fbfbfc', bgBottom: '#e8eaf0' }
+];
+const ADMIN_COLOR_KEYS = ['accent','bgTop','bgBottom','accentDark','bgTopDark','bgBottomDark'];
+(function applyDeviceThemeOnBoot(){
+  if (typeof applyAdminTheme === 'function') applyAdminTheme(adminDeviceColors() || ADMIN_PRESETS[0]);
+})();
+function adminDeviceColors(){
+  try {
+    const raw = localStorage.getItem(ADMIN_DEVICE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (p && p.mode === 'preset'){
+      return ADMIN_PRESETS.find(x => x.id === p.id) || null;
+    }
+    if (p && p.mode === 'custom' && p.colors &&
+        ADMIN_COLOR_KEYS.every(k => /^#[0-9a-f]{6}$/i.test(String(p.colors[k] || '')))){
+      return p.colors;
+    }
+  } catch (err) { /* 存储不可用或内容损坏时使用默认配色 */ }
+  return null;
+}
+
+/* 轻提示：支持多条叠加、自动消失、点击关闭；成功与错误用不同图标颜色区分 */
+function toast(msg, isErr){
+  const type = isErr ? 'err' : 'ok';
+  const item = document.createElement('div');
+  item.className = 'toast-item ' + type;
+  item.setAttribute('role', isErr ? 'alert' : 'status');
+  item.innerHTML = `<span class="toast-ic">${isErr ? IC.alert : IC.check}</span><span class="toast-msg"></span>`;
+  item.querySelector('.toast-msg').textContent = msg;
+  toastEl.appendChild(item);
+  while (toastEl.children.length > 3) toastEl.firstElementChild.remove();
+  requestAnimationFrame(() => item.classList.add('show'));
+  let timer = 0;
+  const remove = () => {
+    clearTimeout(timer);
+    item.classList.remove('show');
+    setTimeout(() => item.remove(), 220);
+  };
+  timer = setTimeout(remove, isErr ? 3800 : 2600);
+  item.addEventListener('click', remove);
+}
+
+/* 统一对话框：返回 Promise，值为按钮的 value（取消/关闭为 null） */
+const uiDlg = $('#uiDlg');
+let dlgResolve = null;
+function closeDialog(val){
+  if (uiDlg.hidden) return;
+  uiDlg.hidden = true;
+  const r = dlgResolve;
+  dlgResolve = null;
+  if (r) r(val);
+}
+function showDialog({ title, bodyHTML = '', buttons = [] }){
+  if (dlgResolve) closeDialog(null);
+  $('#uiDlgTitle').textContent = title;
+  const body = $('#uiDlgBody');
+  body.innerHTML = bodyHTML;
+  const foot = $('#uiDlgFoot');
+  foot.innerHTML = '';
+  return new Promise(resolve => {
+    dlgResolve = resolve;
+    buttons.forEach(b => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : '');
+      btn.textContent = b.label;
+      btn.addEventListener('click', () => {
+        if (b.onClick && b.onClick() === false) return;
+        const v = typeof b.value === 'function' ? b.value() : b.value;
+        closeDialog(v === undefined ? null : v);
+      });
+      foot.appendChild(btn);
+    });
+    uiDlg.hidden = false;
+    const focusEl = body.querySelector('[data-autofocus]') || body.querySelector('input:checked') || body.querySelector('input,select,button')
+      || foot.querySelector('.btn.primary') || foot.querySelector('.btn');
+    if (focusEl) focusEl.focus();
+  });
+}
+function uiConfirm({ title, message, okText = '确定', cancelText = '取消', danger = false }){
+  return showDialog({
+    title,
+    bodyHTML: `<p class="dlg-msg">${esc(message)}</p>`,
+    buttons: [
+      { label: cancelText, value: false, primary: !danger },
+      { label: okText, value: true, primary: danger, danger }
+    ]
+  }).then(v => v === true);
+}
+$('#uiDlgX').addEventListener('click', () => closeDialog(null));
+uiDlg.addEventListener('mousedown', e => { if (e.target === uiDlg) closeDialog(null); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !uiDlg.hidden){ e.preventDefault(); closeDialog(null); }
+}, true);
+
+function markDirty(v = true){
+  dirty = v;
+  dirtyEl.hidden = !dirty;
+}
+
+async function api(path, opts = {}){
+  const res = await fetch(path, {
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    ...opts
+  });
+  const text = await res.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { error: text }; }
+  if (!res.ok){
+    const err = new Error(data.error || ('请求失败 ' + res.status));
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+/* ---------- 启动 ---------- */
+/* 页面仅由已登录且有权限的 Halo 用户进入（/nav-admin 由服务端校验），无需独立登录、改密与退出 */
+async function boot(){
+  try {
+    state = await api('/api/state');
+  } catch (err) {
+    document.body.insertAdjacentHTML('afterbegin',
+      '<div style="max-width:520px;margin:64px auto;padding:22px 26px;border-radius:14px;background:#fff;'
+      + 'border:1px solid rgba(17,19,23,.1);font:14px/1.7 system-ui,sans-serif;color:#14171c">'
+      + '<b>无法读取导航配置</b><p style="margin:8px 0 0;color:#7b8391">'
+      + esc(err.message || '请刷新重试') + '</p></div>');
+    return;
+  }
+  renderAll();
+  markDirty(false);
+  // 在 Halo Console 的 iframe 内打开（?embed=1）：保留「保存」按钮，只隐藏与 Console 重复的品牌标题与页脚
+  if (new URLSearchParams(location.search).get('embed') === '1'){
+    document.body.classList.add('embed');
+  }
+}
+
+/* ---------- 网站 Logo ---------- */
+function defaultLogoData(){
+  return window.NAV_LOGO_URL || '';
+}
+
+function renderLogoPreview(){
+  if (!state) return;
+  const logo = String(state.settings.logo || '').trim();
+  const img = $('#logoPreview');
+  if (img) img.src = logo || defaultLogoData();
+  const headLogo = document.getElementById('adminBrandLogo');
+  if (headLogo) headLogo.src = logo || defaultLogoData();
+}
+
+function renderLogo(){
+  if (!state) return;
+  const input = $('#cfgLogo');
+  if (input) input.value = state.settings.logo || '';
+  renderLogoPreview();
+}
+
+$('#cfgLogo').addEventListener('input', () => {
+  if (!state) return;
+  state.settings.logo = $('#cfgLogo').value.trim();
+  renderLogoPreview();
+  pushThemeToPreview();
+  markDirty();
+});
+
+$('#logoFile').addEventListener('change', e => {
+  const input = e.target;
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)){
+    toast('仅支持 PNG / JPEG / WebP / GIF 图片', true);
+    input.value = '';
+    return;
+  }
+  if (file.size > 200 * 1024){
+    toast('图片太大，请选择 200KB 以内的图片', true);
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (!state) return;
+    state.settings.logo = String(reader.result || '');
+    const field = $('#cfgLogo');
+    if (field) field.value = state.settings.logo;
+    renderLogoPreview();
+    pushThemeToPreview();
+    markDirty();
+    const hint = $('#logoHint');
+    if (hint) hint.textContent = '已上传 ' + file.name + '（' + Math.max(1, Math.round(file.size / 1024)) + 'KB），保存后生效';
+    toast('已设置 Logo，保存后生效');
+  };
+  reader.onerror = () => toast('图片读取失败', true);
+  reader.readAsDataURL(file);
+  input.value = '';
+});
+
+$('#logoReset').addEventListener('click', () => {
+  if (!state) return;
+  state.settings.logo = '';
+  const field = $('#cfgLogo');
+  if (field) field.value = '';
+  renderLogoPreview();
+  pushThemeToPreview();
+  markDirty();
+  const hint = $('#logoHint');
+  if (hint) hint.textContent = '已恢复默认 Logo，保存后生效';
+});
+
+/* ---------- 站点编辑 ---------- */
+const groupsEl = $('#groups');
+const catTabs = $('#catTabs');
+
+function uid(){ return Math.random().toString(16).slice(2, 10); }
+
+function letterOf(item){
+  if (item.initial) return [...item.initial][0].toUpperCase();
+  for (const ch of item.name || ''){
+    if (/[\p{L}\p{N}]/u.test(ch)) return ch.toUpperCase();
+  }
+  return '·';
+}
+
+const IC = {
+  grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 11v4.6M14 11v4.6"/></svg>',
+  tune: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h6M15 6h5M4 12h11M4 18h3M12 18h8"/><circle cx="12.5" cy="6" r="2.2"/><circle cx="17.5" cy="12" r="2.2"/><circle cx="9.5" cy="18" r="2.2"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 9V6.2A2.2 2.2 0 0 0 12.8 4H6.2A2.2 2.2 0 0 0 4 6.2v6.6A2.2 2.2 0 0 0 6.2 15H9"/></svg>',
+  move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.2l2 2.2h7.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M9.5 13.5h5m0 0-2-2m2 2-2 2"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12s-3.6 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c5.9 0 9.5 6 9.5 6a16.6 16.6 0 0 1-2.5 3.2M6.3 7.3A16.4 16.4 0 0 0 2.5 12S6.1 18 12 18c1.3 0 2.5-.3 3.6-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m13.5 7.5 3 3"/></svg>',
+  folderPlus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.2l2 2.2h7.8a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M12 11v5m-2.5-2.5h5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6.5M12 17h.01"/></svg>'
+};
+
+/* 站点页界面状态（不落盘）：当前选中的分类、站点批量编辑、顶级模块（分类）编辑、已选站点 id */
+let activeGroupId = null;
+let editMode = false;
+let groupEditMode = false;
+const selectedIds = new Set();
+const selectedGroups = new Set();
+
+function activeGroup(){
+  if (!state || !state.groups || !state.groups.length) return null;
+  let g = state.groups.find(x => x.id === activeGroupId);
+  if (!g){ g = state.groups[0]; activeGroupId = g.id; }
+  return g;
+}
+
+function renderCategoryTabs(){
+  if (groupEditMode){
+    catTabs.innerHTML = state.groups.map(g => `
+      <label class="cat-tab cat-sel${selectedGroups.has(g.id) ? ' sel' : ''}${g.disabled ? ' off' : ''}" data-gid="${esc(g.id)}" title="${esc(g.name || '未命名')}">
+        <input type="checkbox" class="gsel" data-gid="${esc(g.id)}" ${selectedGroups.has(g.id) ? 'checked' : ''} aria-label="选择分类「${esc(g.name || '未命名')}」">
+        <span class="cat-name">${esc(g.name || '未命名')}</span>
+        ${g.disabled ? '<span class="cat-off">已禁用</span>' : ''}
+        <span class="cat-count">${g.items.length}</span>
+      </label>`).join('');
+    return;
+  }
+  catTabs.innerHTML = state.groups.map(g => `
+    <button class="cat-tab${g.id === activeGroupId ? ' active' : ''}${g.disabled ? ' off' : ''}" type="button" role="tab"
+      aria-selected="${g.id === activeGroupId}" data-gid="${esc(g.id)}" title="${esc(g.name || '未命名')}">
+      <span class="cat-name">${esc(g.name || '未命名')}</span>
+      ${g.disabled ? '<span class="cat-off">已禁用</span>' : ''}
+      <span class="cat-count">${g.items.length}</span>
+    </button>`).join('');
+}
+
+/* 分类（顶级模块）编辑栏：多选分类后批量删除 */
+function updateGroupEditBar(){
+  const bar = $('#groupEditBar');
+  if (!bar) return;
+  bar.hidden = !groupEditMode;
+  const total = state.groups.length;
+  const n = state.groups.filter(x => selectedGroups.has(x.id)).length;
+  $('#gselCount').textContent = `已选 ${n} 项`;
+  const all = $('#gselAll');
+  if (all){
+    all.checked = total > 0 && n === total;
+    all.indeterminate = n > 0 && n < total;
+    all.disabled = total === 0;
+  }
+  bar.querySelectorAll('[data-gbatch]').forEach(b => { b.disabled = n === 0; });
+  const btn = $('#btnEditGroups');
+  if (btn){
+    btn.classList.toggle('primary-soft', groupEditMode);
+    btn.innerHTML = (groupEditMode ? IC.check : IC.edit) + '<span>' + (groupEditMode ? '完成' : '编辑') + '</span>';
+    btn.title = groupEditMode ? '完成分类编辑' : '编辑分类（顶级模块）：多选后批量删除';
+  }
+  groupsEl.classList.toggle('group-edit', groupEditMode);
+}
+
+function updateEditBar(){
+  const bar = $('#editBar');
+  if (!bar) return;
+  bar.hidden = !editMode;
+  const g = activeGroup();
+  const total = g ? g.items.length : 0;
+  const n = g ? g.items.filter(it => selectedIds.has(it.id)).length : 0;
+  $('#selCount').textContent = `已选 ${n} 项`;
+  const all = $('#selAll');
+  if (all){
+    all.checked = total > 0 && n === total;
+    all.indeterminate = n > 0 && n < total;
+    all.disabled = total === 0;
+  }
+  bar.querySelectorAll('[data-batch]').forEach(b => { b.disabled = n === 0; });
+  const editBtn = groupsEl.querySelector('[data-act="gedit"]');
+  if (editBtn){
+    editBtn.classList.toggle('primary-soft', editMode);
+    editBtn.innerHTML = (editMode ? IC.check : IC.edit) + '<span>' + (editMode ? '完成' : '编辑') + '</span>';
+    editBtn.title = editMode ? '完成本分类站点的批量编辑' : '批量编辑当前分类的站点';
+  }
+  groupsEl.classList.toggle('editing', editMode);
+}
+
+function renderGroups(){
+  const g = activeGroup();
+  renderCategoryTabs();
+  groupsEl.innerHTML = '';
+  if (!g){ updateEditBar(); updateGroupEditBar(); return; }
+  // 清理已不存在的选中项
+  const exist = new Set(g.items.map(it => it.id));
+  [...selectedIds].forEach(id => { if (!exist.has(id)) selectedIds.delete(id); });
+
+  const disabledCount = g.items.filter(i => i.disabled).length;
+  const box = document.createElement('div');
+  box.className = 'group open';
+  box.dataset.gid = g.id;
+  box.innerHTML = `
+    <div class="group-head">
+      <span class="gdot"></span>
+      <input class="gname" value="${esc(g.name)}" maxlength="20" aria-label="分类名称">
+      <span class="count" title="该分类下的站点数与禁用数">${g.items.length} 个站点${disabledCount ? ' · ' + disabledCount + ' 禁用' : ''}</span>
+      ${g.disabled ? '<span class="itag off" title="禁用后前台不显示该分类">已禁用</span>' : ''}
+      <span class="spacer"></span>
+      <div class="gacts">
+        <button class="mini icon" data-act="gup" title="上移分类" aria-label="上移分类" type="button">${IC.up}</button>
+        <button class="mini icon" data-act="gdown" title="下移分类" aria-label="下移分类" type="button">${IC.down}</button>
+        <button class="mini primary" data-act="gadd" title="新增站点" type="button">${IC.plus}<span>站点</span></button>
+        <button class="mini" data-act="gedit" title="批量编辑当前分类的站点" type="button">${IC.edit}<span>编辑</span></button>
+      </div>
+    </div>
+    <div class="group-body">
+      <div class="items"></div>
+    </div>`;
+
+  const itemsEl = box.querySelector('.items');
+  if (g.items.length){
+    g.items.forEach(it => itemsEl.appendChild(itemRow(it)));
+  } else {
+    itemsEl.innerHTML = '<div class="empty-row">还没有站点，点右上角「+ 站点」添加</div>';
+  }
+
+  groupsEl.appendChild(box);
+  updateEditBar();
+  updateGroupEditBar();
+}
+
+function itemRow(it){
+  const row = document.createElement('div');
+  row.className = 'item' + (it.disabled ? ' disabled' : '') + (editMode && selectedIds.has(it.id) ? ' selected' : '');
+  row.dataset.iid = it.id;
+  const badge = `<span class="ph">${esc(letterOf(it))}</span>`;
+  const tintVal = /^#[0-9a-f]{6}$/i.test(it.tint || '') ? it.tint : '#ffffff';
+  const letterVal = /^#[0-9a-f]{6}$/i.test(it.letterColor || '')
+    ? it.letterColor
+    : (it.tint ? '#ffffff' : '#4d5663');
+  row.innerHTML = `
+    ${editMode
+      ? `<label class="isel-wrap" title="选择站点"><input type="checkbox" class="isel" ${selectedIds.has(it.id) ? 'checked' : ''} aria-label="选择站点「${esc(it.name || '未命名')}」"></label>`
+      : `<span class="drag" draggable="true" title="按住拖动排序">${IC.grip}</span>`}
+    <span class="badge">${badge}</span>
+    <input class="iname" type="text" value="${esc(it.name)}" maxlength="40" placeholder="名称" aria-label="站点名称">
+    <input class="iurl" type="url" value="${esc(it.url)}" placeholder="https://" aria-label="站点链接">
+    ${it.disabled ? '<span class="itag off" title="禁用后前台不显示">已禁用</span>' : ''}
+    ${editMode ? '' : `<div class="iacts">
+      <button class="mini icon" data-act="iadv" type="button" title="更多设置" aria-label="更多设置" aria-expanded="false">${IC.tune}</button>
+      <button class="mini icon" data-act="iup" type="button" title="上移" aria-label="上移">${IC.up}</button>
+      <button class="mini icon" data-act="idown" type="button" title="下移" aria-label="下移">${IC.down}</button>
+      <button class="mini icon danger" data-act="idel" type="button" title="删除站点" aria-label="删除站点">${IC.trash}</button>
+    </div>`}
+    <div class="adv" hidden>
+      <div class="adv-head">
+        <span class="adv-title">更多设置</span>
+        <span class="adv-tip">图标 / 首字 / 首字颜色 / 徽标底色，留空图标地址时显示首字</span>
+        <button class="mini" data-act="iadv-reset" type="button" title="清空图标地址、取图标域名、自定义首字、首字颜色和徽标底色">恢复默认</button>
+      </div>
+      <div class="adv-grid">
+        <div class="adv-field adv-full">
+          <span>图标地址</span>
+          <div class="adv-inline">
+            <input class="iicon" type="text" value="${esc(it.icon || '')}" placeholder="https://... 或 data:image/...，留空显示首字" spellcheck="false">
+            <label class="mini adv-file" title="从本地选择图片，自动转成内联图标">上传图片<input type="file" class="ifile" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+          </div>
+        </div>
+        <label class="adv-field">
+          <span>取图标域名</span>
+          <input class="ihost" type="text" value="${esc(it.iconHost || '')}" placeholder="例：chat.deepseek.com（需开启自动获取图标）" spellcheck="false">
+        </label>
+        <label class="adv-field">
+          <span>自定义首字</span>
+          <input class="iinitial" type="text" value="${esc(it.initial || '')}" maxlength="2" placeholder="留空自动取名称首字">
+        </label>
+        <div class="adv-field">
+          <span>徽标底色</span>
+          <div class="adv-inline">
+            <input class="itint" type="color" value="${tintVal}" aria-label="徽标底色">
+            <button class="mini" data-act="tint-clear" type="button" title="恢复无底色">用默认</button>
+          </div>
+        </div>
+        <div class="adv-field">
+          <span>首字颜色</span>
+          <div class="adv-inline">
+            <input class="iletter" type="color" value="${letterVal}" aria-label="首字颜色">
+            <button class="mini" data-act="letter-clear" type="button" title="恢复默认首字颜色">用默认</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  refreshBadge(row.querySelector('.iname'));
+  return row;
+}
+
+/* 取图标域名容错：允许填完整网址或带路径，只取主机名 */
+function iconHostOf(raw){
+  let h = String(raw || '').trim();
+  if (!h) return '';
+  const p = h.indexOf('://');
+  if (p >= 0) h = h.slice(p + 3);
+  const cut = h.search(/[/?#]/);
+  if (cut >= 0) h = h.slice(0, cut);
+  return h.replace(/^\/+|\/+$/g, '').trim();
+}
+
+/* 与后端 iconFor 保持一致：单独设置的图标地址始终生效；按域名取 favicon 仅在「自动获取站点图标」开启时使用 */
+function faviconEnabled(){
+  return !!(state && state.settings && state.settings.faviconEnabled);
+}
+function iconSrcOf(item){
+  const icon = String(item.icon || '').trim();
+  if (icon) return icon;
+  if (!faviconEnabled()) return '';
+  const host = iconHostOf(item.iconHost);
+  return host ? `https://favicon.im/${encodeURIComponent(host)}?size=64` : '';
+}
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function findGroup(el){
+  const box = el.closest('.group');
+  if (!box) return null;
+  return state.groups.find(g => g.id === box.dataset.gid) || null;
+}
+
+function findItem(el){
+  const row = el.closest('.item');
+  const g = findGroup(el);
+  if (!row || !g) return { g, it: null };
+  return { g, it: g.items.find(i => i.id === row.dataset.iid) || null };
+}
+
+groupsEl.addEventListener('click', async e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const g = findGroup(btn);
+  const { it } = findItem(btn);
+  if (!g) return;
+
+  if (act === 'gadd'){
+    const item = { id: uid(), name: '新站点', url: 'https://' };
+    g.items.push(item);
+    renderGroups();
+    markDirty();
+    const row = groupsEl.querySelector(`[data-iid="${item.id}"] .iname`);
+    if (row){ row.focus(); row.select(); }
+    return;
+  }
+  if (act === 'gedit'){
+    if (groupEditMode) return;
+    editMode = !editMode;
+    selectedIds.clear();
+    renderGroups();
+    return;
+  }
+  if (act === 'gup' || act === 'gdown'){
+    const i = state.groups.indexOf(g);
+    const j = act === 'gup' ? i - 1 : i + 1;
+    if (j < 0 || j >= state.groups.length) return;
+    [state.groups[i], state.groups[j]] = [state.groups[j], state.groups[i]];
+    renderGroups(); markDirty(); return;
+  }
+  if (!it) return;
+  if (act === 'idel'){
+    const ok = await uiConfirm({
+      title: '删除站点',
+      message: `确定删除站点「${it.name || '未命名'}」？`,
+      okText: '删除', danger: true
+    });
+    if (!ok) return;
+    g.items = g.items.filter(x => x !== it);
+    selectedIds.delete(it.id);
+    renderGroups(); markDirty();
+    toast(`已删除「${it.name || '未命名'}」，保存后生效`);
+    return;
+  }
+  if (act === 'iup' || act === 'idown'){
+    const i = g.items.indexOf(it);
+    const j = act === 'iup' ? i - 1 : i + 1;
+    if (j < 0 || j >= g.items.length) return;
+    [g.items[i], g.items[j]] = [g.items[j], g.items[i]];
+    renderGroups(); markDirty(); return;
+  }
+  if (act === 'iadv'){
+    const row = btn.closest('.item');
+    const adv = row.querySelector('.adv');
+    const open = adv.hidden;
+    // 手风琴：同时只展开一个站点的更多设置，列表更清爽
+    groupsEl.querySelectorAll('.item.open').forEach(other => {
+      if (other === row) return;
+      other.classList.remove('open');
+      const oa = other.querySelector('.adv');
+      const ob = other.querySelector('[data-act="iadv"]');
+      if (oa) oa.hidden = true;
+      if (ob) ob.setAttribute('aria-expanded', 'false');
+    });
+    adv.hidden = !open;
+    row.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    return;
+  }
+  if (act === 'iadv-reset'){
+    const row = btn.closest('.item');
+    it.icon = ''; it.iconHost = ''; it.initial = ''; it.tint = ''; it.letterColor = '';
+    row.querySelector('.iicon').value = '';
+    row.querySelector('.ihost').value = '';
+    row.querySelector('.iinitial').value = '';
+    row.querySelector('.itint').value = '#ffffff';
+    row.querySelector('.iletter').value = '#4d5663';
+    refreshBadge(btn);
+    markDirty();
+    return;
+  }
+  if (act === 'tint-clear'){
+    const row = btn.closest('.item');
+    it.tint = '';
+    row.querySelector('.itint').value = '#ffffff';
+    refreshBadge(btn);
+    markDirty();
+    return;
+  }
+  if (act === 'letter-clear'){
+    const row = btn.closest('.item');
+    it.letterColor = '';
+    row.querySelector('.iletter').value = it.tint ? '#ffffff' : '#4d5663';
+    refreshBadge(btn);
+    markDirty();
+  }
+});
+
+/* ---------- 拖拽排序：只支持站点拖动（可跨分类，分类本身不能拖） ---------- */
+let dragCtx = null;   // 拖动来源 { gid, iid }
+let dropPos = null;   // 当前落点 { gid, iid?, after }
+
+function clearDropMarks(){
+  groupsEl.querySelectorAll('.drop-before,.drop-after').forEach(el =>
+    el.classList.remove('drop-before', 'drop-after'));
+}
+
+function endDrag(){
+  groupsEl.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+  clearDropMarks();
+  dragCtx = null;
+  dropPos = null;
+}
+
+groupsEl.addEventListener('dragstart', e => {
+  const handle = e.target.closest('.item > .drag');
+  if (!handle) return;
+  const itemEl = handle.closest('.item');
+  const groupEl = handle.closest('.group');
+  if (!itemEl || !groupEl) return;
+  dragCtx = { gid: groupEl.dataset.gid, iid: itemEl.dataset.iid };
+  itemEl.classList.add('dragging');
+  try { e.dataTransfer.setDragImage(itemEl, 24, 18); } catch (err) { /* 某些浏览器不支持自定义拖影 */ }
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', 'item');
+});
+
+groupsEl.addEventListener('dragover', e => {
+  if (!dragCtx) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+
+  const itemEl = e.target.closest('.item');
+  const groupEl = e.target.closest('.group');
+  clearDropMarks();
+  if (!groupEl){ dropPos = null; return; }
+  if (itemEl){
+    if (itemEl.dataset.iid === dragCtx.iid){ dropPos = null; return; }
+    const r = itemEl.getBoundingClientRect();
+    const after = e.clientY > r.top + r.height / 2;
+    itemEl.classList.add(after ? 'drop-after' : 'drop-before');
+    dropPos = { gid: groupEl.dataset.gid, iid: itemEl.dataset.iid, after };
+  } else {
+    // 落在分类标题或空白处：放到该分类末尾
+    dropPos = { gid: groupEl.dataset.gid, iid: null, after: true };
+  }
+});
+
+groupsEl.addEventListener('drop', e => {
+  if (!dragCtx) return;
+  e.preventDefault();
+  const ctx = dragCtx;
+  const pos = dropPos ? { ...dropPos } : null;
+  endDrag();
+  if (!pos) return;
+
+  const src = state.groups.find(g => g.id === ctx.gid);
+  const dst = state.groups.find(g => g.id === pos.gid);
+  if (!src || !dst) return;
+  const si = src.items.findIndex(it => it.id === ctx.iid);
+  if (si < 0) return;
+  const item = src.items[si];
+  src.items.splice(si, 1);
+  if (pos.iid == null){
+    dst.items.push(item);
+  } else {
+    const ti = dst.items.findIndex(it => it.id === pos.iid);
+    if (ti < 0) dst.items.push(item);
+    else dst.items.splice(ti + (pos.after ? 1 : 0), 0, item);
+  }
+  renderGroups();
+  markDirty();
+});
+
+groupsEl.addEventListener('dragend', endDrag);
+
+/* 更多设置：上传图片 → 转成内联 data URI 图标 */
+groupsEl.addEventListener('change', e => {
+  if (e.target.classList.contains('isel')){
+    const row = e.target.closest('.item');
+    const iid = row && row.dataset.iid;
+    if (!iid) return;
+    if (e.target.checked) selectedIds.add(iid); else selectedIds.delete(iid);
+    row.classList.toggle('selected', e.target.checked);
+    updateEditBar();
+    return;
+  }
+  const input = e.target.closest('.ifile');
+  if (!input || !input.files || !input.files[0]) return;
+  const file = input.files[0];
+  if (!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)){
+    toast('仅支持 PNG / JPEG / WebP / GIF 图片', true);
+    input.value = '';
+    return;
+  }
+  if (file.size > 200 * 1024){
+    toast('图片太大，请选择 200KB 以内的图片', true);
+    input.value = '';
+    return;
+  }
+  const row = input.closest('.item');
+  const { it } = findItem(input);
+  if (!it || !row){ input.value = ''; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    it.icon = String(reader.result || '');
+    const iconInput = row.querySelector('.iicon');
+    if (iconInput) iconInput.value = it.icon;
+    refreshBadge(input);
+    markDirty();
+    toast('已设置图标，保存后生效');
+  };
+  reader.onerror = () => toast('图片读取失败', true);
+  reader.readAsDataURL(file);
+  input.value = '';
+});
+
+groupsEl.addEventListener('input', e => {
+  const t = e.target;
+  const g = findGroup(t);
+  if (!g) return;
+  if (t.classList.contains('gname')){
+    g.name = t.value;
+    const tab = catTabs.querySelector(`.cat-tab[data-gid="${g.id}"]`);
+    if (tab){
+      const nm = tab.querySelector('.cat-name');
+      if (nm) nm.textContent = t.value || '未命名';
+      tab.title = t.value || '未命名';
+    }
+    markDirty();
+    return;
+  }
+  const { it } = findItem(t);
+  if (!it) return;
+  if (t.classList.contains('iname')){ it.name = t.value; }
+  else if (t.classList.contains('iurl')){ it.url = t.value; }
+  else if (t.classList.contains('iicon')){ it.icon = t.value; }
+  else if (t.classList.contains('ihost')){ it.iconHost = t.value; }
+  else if (t.classList.contains('iinitial')){ it.initial = t.value; }
+  else if (t.classList.contains('itint')){
+    it.tint = t.value === '#ffffff' ? '' : t.value;
+  }
+  else if (t.classList.contains('iletter')){ it.letterColor = t.value; }
+  markDirty();
+  refreshBadge(t);
+});
+
+function refreshBadge(input){
+  const row = input.closest('.item');
+  if (!row) return;
+  let { it } = findItem(input);
+  if (!it){
+    // 行还没挂到分类里（刚创建时）直接按 id 找
+    for (const g of state.groups){
+      it = g.items.find(i => i.id === row.dataset.iid);
+      if (it) break;
+    }
+  }
+  if (!it) return;
+  const badge = row.querySelector('.badge');
+  const ph = badge.querySelector('.ph');
+  if (ph) ph.textContent = letterOf(it);
+  badge.classList.toggle('tinted', !!it.tint);
+  badge.style.background = it.tint || '';
+  badge.style.borderColor = it.tint ? 'transparent' : '';
+  badge.style.color = it.letterColor || (it.tint ? '#fff' : '');
+  const letterInput = row.querySelector('.iletter');
+  if (letterInput) letterInput.value = it.letterColor || (it.tint ? '#ffffff' : '#4d5663');
+
+  const src = iconSrcOf(it);
+  clearTimeout(row._iconTimer);
+  const apply = () => {
+    if (badge.dataset.icon === src) return;
+    badge.dataset.icon = src;
+    badge.classList.remove('ok');
+    badge.querySelectorAll('img').forEach(n => n.remove());
+    if (!src) return;
+    // 先显示首字，图标真正加载成功后再淡入；失败则保持首字，不留空白也不显示破图
+    const img = new Image();
+    img.alt = '';
+    img.addEventListener('load', () => {
+      if (badge.dataset.icon !== src) return;
+      badge.querySelectorAll('img').forEach(n => n.remove());
+      badge.appendChild(img);
+      badge.classList.add('ok');
+    });
+    img.src = src;
+  };
+  // 输入域名时等停手再取 favicon，避免每敲一个字都发一次请求
+  if (input.classList && input.classList.contains('ihost')) row._iconTimer = setTimeout(apply, 500);
+  else apply();
+}
+
+$('#addGroup').addEventListener('click', () => {
+  if (state.groups.length >= 30){ toast('分类最多 30 个', true); return; }
+  const ng = { id: uid(), name: '新分类', items: [] };
+  state.groups.push(ng);
+  activeGroupId = ng.id;
+  editMode = false;
+  groupEditMode = false;
+  selectedIds.clear();
+  selectedGroups.clear();
+  renderGroups(); markDirty();
+  const input = groupsEl.querySelector('.gname');
+  if (input){ input.focus(); input.select(); }
+});
+
+/* 切换分类：一次只显示并操作一个分类（退出站点批量编辑）；分类编辑模式下勾选即选中分类 */
+catTabs.addEventListener('click', e => {
+  if (groupEditMode) return;
+  const tab = e.target.closest('.cat-tab');
+  if (!tab || tab.dataset.gid === activeGroupId) return;
+  activeGroupId = tab.dataset.gid;
+  editMode = false;
+  selectedIds.clear();
+  renderGroups();
+});
+
+catTabs.addEventListener('change', e => {
+  const cb = e.target.closest('.gsel');
+  if (!cb || !groupEditMode) return;
+  if (cb.checked) selectedGroups.add(cb.dataset.gid);
+  else selectedGroups.delete(cb.dataset.gid);
+  renderGroups();
+});
+
+/* 顶部「编辑」：编辑顶级模块（分类），多选后批量删除 */
+$('#btnEditGroups').addEventListener('click', () => {
+  groupEditMode = !groupEditMode;
+  editMode = false;
+  selectedIds.clear();
+  selectedGroups.clear();
+  renderGroups();
+});
+
+$('#gselAll').addEventListener('change', e => {
+  if (!groupEditMode) return;
+  if (e.target.checked) state.groups.forEach(x => selectedGroups.add(x.id));
+  else selectedGroups.clear();
+  renderGroups();
+});
+
+$('#groupEditBar').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-gbatch]');
+  if (!btn) return;
+  const act = btn.dataset.gbatch;
+  const gs = state.groups.filter(x => selectedGroups.has(x.id));
+  if (!gs.length){ toast('请先选择分类', true); return; }
+
+  if (act === 'disable' || act === 'enable'){
+    const on = act === 'enable';
+    gs.forEach(x => { x.disabled = !on; });
+    toast(`${on ? '已启用' : '已禁用'} ${gs.length} 个分类，保存后生效`);
+    selectedGroups.clear();
+    renderGroups(); markDirty();
+    return;
+  }
+
+  if (act !== 'delete') return;
+  const totalSites = gs.reduce((s, x) => s + x.items.length, 0);
+  const ok = await uiConfirm({
+    title: '删除分类',
+    message: `确定删除选中的 ${gs.length} 个分类及其中的 ${totalSites} 个站点？`,
+    okText: '删除', danger: true
+  });
+  if (!ok) return;
+  const ids = new Set(gs.map(x => x.id));
+  state.groups = state.groups.filter(x => !ids.has(x.id));
+  selectedGroups.clear();
+  if (!state.groups.some(x => x.id === activeGroupId)){
+    activeGroupId = state.groups.length ? state.groups[0].id : null;
+    selectedIds.clear();
+  }
+  if (!state.groups.length){
+    groupEditMode = false;
+    editMode = false;
+  }
+  renderGroups(); markDirty();
+  toast(`已删除 ${gs.length} 个分类，保存后生效`);
+});
+
+$('#selAll').addEventListener('change', e => {
+  const g = activeGroup();
+  if (!g) return;
+  if (e.target.checked) g.items.forEach(it => selectedIds.add(it.id));
+  else selectedIds.clear();
+  renderGroups();
+});
+
+/* 选择目标分类对话框（复制/移动共用） */
+async function pickCategory({ title, message, defaultId, okText }){
+  const bodyHTML = `<p class="dlg-msg">${esc(message)}</p>
+    <div class="dlg-list" role="radiogroup" aria-label="目标分类">${state.groups.map(x => `
+      <label class="dlg-opt">
+        <input type="radio" name="pickTarget" value="${esc(x.id)}" ${x.id === defaultId ? 'checked' : ''}>
+        <span class="dlg-opt-name">${esc(x.name || '未命名')}</span>
+        ${x.id === activeGroupId ? '<span class="dlg-tag">当前分类</span>' : ''}
+        <span class="dlg-count">${x.items.length} 个站点</span>
+      </label>`).join('')}</div>`;
+  const targetId = await showDialog({
+    title,
+    bodyHTML,
+    buttons: [
+      { label: '取消', value: null },
+      { label: okText, primary: true, value: () => uiDlg.querySelector('input[name="pickTarget"]:checked')?.value || null,
+        onClick: () => {
+          if (!uiDlg.querySelector('input[name="pickTarget"]:checked')){ toast('请选择目标分类', true); return false; }
+          return true;
+        } }
+    ]
+  });
+  return targetId || null;
+}
+
+/* 批量操作：复制、移动、禁用、启用、删除 */
+$('#editBar').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-batch]');
+  if (!btn) return;
+  const g = activeGroup();
+  if (!g) return;
+  const items = g.items.filter(it => selectedIds.has(it.id));
+  if (!items.length){ toast('请先选择站点', true); return; }
+  const act = btn.dataset.batch;
+
+  if (act === 'copy' || act === 'move'){
+    if (act === 'move' && state.groups.length <= 1){ toast('只有一个分类，无法移动', true); return; }
+    const defaultId = act === 'copy' ? g.id : (state.groups.find(x => x.id !== g.id)?.id || g.id);
+    const targetId = await pickCategory({
+      title: act === 'copy' ? '复制站点' : '移动站点',
+      message: act === 'copy'
+        ? `将选中的 ${items.length} 个站点复制到：`
+        : `将选中的 ${items.length} 个站点移动到：`,
+      defaultId,
+      okText: act === 'copy' ? '复制' : '移动'
+    });
+    if (!targetId) return;
+    const dst = state.groups.find(x => x.id === targetId);
+    if (!dst) return;
+    if (act === 'copy'){
+      items.forEach(it => {
+        let name = (it.name || '新站点') + ' 副本';
+        if ([...name].length > 40) name = [...name].slice(0, 40).join('');
+        const c = { ...it, id: uid(), name };
+        delete c.disabled;
+        dst.items.push(c);
+      });
+      toast(`已复制 ${items.length} 个站点到「${dst.name || '未命名'}」`);
+    } else {
+      const ids = new Set(items.map(it => it.id));
+      const moving = g.items.filter(it => ids.has(it.id));
+      g.items = g.items.filter(it => !ids.has(it.id));
+      dst.items.push(...moving);
+      toast(`已移动 ${items.length} 个站点到「${dst.name || '未命名'}」`);
+    }
+    selectedIds.clear();
+    renderGroups(); markDirty();
+    return;
+  }
+
+  if (act === 'disable' || act === 'enable'){
+    const on = act === 'enable';
+    items.forEach(it => { it.disabled = !on; });
+    toast(`${on ? '已启用' : '已禁用'} ${items.length} 个站点，保存后生效`);
+    selectedIds.clear();
+    renderGroups(); markDirty();
+    return;
+  }
+
+  if (act === 'delete'){
+    const ok = await uiConfirm({
+      title: '删除站点',
+      message: `确定删除选中的 ${items.length} 个站点？`,
+      okText: '删除', danger: true
+    });
+    if (!ok) return;
+    const ids = new Set(items.map(it => it.id));
+    g.items = g.items.filter(it => !ids.has(it.id));
+    selectedIds.clear();
+    renderGroups(); markDirty();
+    toast(`已删除 ${items.length} 个站点，保存后生效`);
+  }
+});
+
+/* ---------- 外观 ---------- */
+const bindings = [
+  ['#sTitle', 'title', 'text'],
+  ['#sFooter', 'footer', 'text'],
+  ['#sClock', 'showClock', 'check'],
+  ['#sFavicon', 'faviconEnabled', 'check']
+];
+
+/* ---------- 实时外观：改颜色立即作用于后台背景与预览 ---------- */
+function hexToRgba(hex, alpha){
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return 'rgba(59,91,253,' + alpha + ')';
+  const n = parseInt(m[1], 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+}
+
+function applyAdminTheme(s){
+  if (!s) return;
+  const r = document.documentElement;
+  r.style.setProperty('--accent', s.accent);
+  r.style.setProperty('--accent-soft', hexToRgba(s.accent, .10));
+  document.body.style.backgroundColor = s.bgTop;
+  document.body.style.backgroundImage =
+    'radial-gradient(1100px 560px at 50% -14%, ' + hexToRgba(s.accent, .15) + ', transparent 62%),' +
+    'linear-gradient(170deg, ' + s.bgTop + ' 0%, ' + s.bgBottom + ' 100%)';
+}
+
+function pushThemeToPreview(){
+  const frame = $('#preview');
+  if (!frame || !frame.contentWindow || !state) return;
+  frame.contentWindow.postMessage({ type: 'nav-theme', settings: state.settings }, location.origin);
+}
+
+/* 后台底部页脚：与前台一致，把网址/域名变成可点击链接（当前页跳转），改页脚时实时更新 */
+const FOOTER_LINK_RE = /https?:\/\/[^\s<>"']+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
+const FOOTER_TAIL_RE = /[.,;:!?)\]）】》」，。；：！？、'"]+$/;
+/* 普通文字按换行拆成文本节点与 <br>，与 Go 端 escapeWithBreaks 保持一致 */
+function appendFooterText(el, text){
+  String(text || '').split('\n').forEach((part, i) => {
+    if (i > 0) el.appendChild(document.createElement('br'));
+    if (part) el.appendChild(document.createTextNode(part));
+  });
+}
+function renderAdminFooter(text){
+  const el = $('#adminFooter');
+  if (!el) return;
+  el.textContent = '';
+  text = String(text || '');
+  let last = 0, m;
+  FOOTER_LINK_RE.lastIndex = 0;
+  while ((m = FOOTER_LINK_RE.exec(text))){
+    if (m.index > last) appendFooterText(el, text.slice(last, m.index));
+    let raw = m[0], tail = '';
+    const tm = raw.match(FOOTER_TAIL_RE);
+    if (tm){ tail = tm[0]; raw = raw.slice(0, raw.length - tail.length); }
+    const a = document.createElement('a');
+    a.href = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
+    a.textContent = raw;
+    el.appendChild(a);
+    if (tail) appendFooterText(el, tail);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) appendFooterText(el, text.slice(last));
+}
+
+function applyLiveAppearance(){
+  if (!state) return;
+  // 后台沿用本机在导航页选过的配色；未选过则使用默认配色（晨雾蓝）
+  applyAdminTheme(adminDeviceColors() || ADMIN_PRESETS[0]);
+  renderAdminFooter(state.settings.footer);
+  pushThemeToPreview();
+}
+
+/* ---------- 搜索引擎管理 ---------- */
+function engineFavicon(e){
+  if (e.icon) return e.icon;
+  if (!faviconEnabled()) return '';
+  const raw = String(e.home || e.search || '').replace(/%s/g, 'q');
+  if (!raw) return '';
+  try {
+    const h = new URL(raw).hostname;
+    return h ? 'https://favicon.im/' + h + '?size=64' : '';
+  } catch (err) { return ''; }
+}
+
+function engineBadgeHTML(e){
+  const icon = engineFavicon(e);
+  return icon ? `<img src="${esc(icon)}" alt="" onerror="this.style.display='none'">` : '⌕';
+}
+
+/* 是否展开「编辑」区（仅界面状态，不落盘） */
+let engineEditing = false;
+
+function isEngineOn(e){ return e.enabled !== false; }
+
+function renderEngineChips(){
+  const list = state.settings.engines || [];
+  $('#engineGrid').innerHTML = list.map(e => {
+    const on = isEngineOn(e);
+    const icon = engineFavicon(e);
+    return `
+    <label class="engine-chip${on ? '' : ' off'}" title="${on ? '已开启' : '未开启'}">
+      <input type="checkbox" data-engine="${esc(e.id)}"${on ? ' checked' : ''}>
+      ${icon ? `<img src="${esc(icon)}" alt="" onerror="this.style.display='none'">` : ''}
+      <span>${esc(e.name || '未命名')}</span>
+    </label>`;
+  }).join('') || '<div class="empty-row">还没有搜索引擎，点右上角「编辑」添加</div>';
+}
+
+/* 引擎字段校验：返回 { 字段名: 错误文案 }，无错误时为空对象 */
+function validEngineURL(v, allowPlaceholder){
+  const raw = String(v || '').trim();
+  if (!raw) return false;
+  // 只有搜索地址允许 %s 占位符；主页与图标地址出现 %s 直接判为非法
+  if (!allowPlaceholder && raw.includes('%s')) return false;
+  const probe = raw.replace(/%s/g, 'test');
+  try {
+    const u = new URL(probe);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && !!u.hostname;
+  } catch (err) { return false; }
+}
+
+const IMAGE_DATA_RE = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
+
+function engineErrors(e){
+  const errs = {};
+  if (!String(e.name || '').trim()) errs.name = '请填写搜索引擎名称';
+  const s = String(e.search || '').trim();
+  if (!s) errs.search = '请填写搜索地址，例如 https://www.bing.com/search?q=';
+  else if (!validEngineURL(s, true)) errs.search = '搜索地址需为 http:// 或 https:// 开头的网址';
+  if (String(e.home || '').trim() && !validEngineURL(e.home, false)) errs.home = '主页地址需为 http:// 或 https:// 开头的网址';
+  const ic = String(e.icon || '').trim();
+  if (ic && !validEngineURL(ic, false) && !IMAGE_DATA_RE.test(ic)) errs.icon = '图标地址需为 http(s) 链接或以 data:image/png、jpeg、webp、gif 开头';
+  return errs;
+}
+
+function refreshEngineErrors(row, eng){
+  const errs = engineErrors(eng);
+  const map = { ename: 'name', esearch: 'search', ehome: 'home', eicon: 'icon' };
+  Object.keys(map).forEach(cls => {
+    const el = row.querySelector('.' + cls);
+    if (el) el.classList.toggle('invalid', !!errs[map[cls]]);
+  });
+  const msg = row.querySelector('.er-msg');
+  const first = errs.name || errs.search || errs.home || errs.icon || '';
+  if (msg){
+    msg.textContent = first;
+    msg.hidden = !first;
+  }
+}
+
+function renderEngineRows(){
+  const list = state.settings.engines || [];
+  const firstOn = list.find(isEngineOn);
+  $('#engineList').innerHTML = list.map(e => {
+    const errs = engineErrors(e);
+    const firstErr = errs.name || errs.search || errs.home || errs.icon || '';
+    return `
+    <div class="engine-row" data-eid="${esc(e.id)}">
+      <div class="er-head">
+        <span class="ebadge">${engineBadgeHTML(e)}</span>
+        <span class="ename-text">${esc(e.name || '未命名')}</span>
+        ${firstOn && firstOn.id === e.id ? '<span class="edef">默认</span>' : ''}
+        ${isEngineOn(e) ? '' : '<span class="eoff">未开启</span>'}
+        <span style="margin-left:auto"></span>
+        <button class="mini icon" data-eact="up" title="上移" aria-label="上移" type="button">${IC.up}</button>
+        <button class="mini icon" data-eact="down" title="下移" aria-label="下移" type="button">${IC.down}</button>
+        <button class="mini icon danger" data-eact="del" title="删除" aria-label="删除" type="button">${IC.trash}</button>
+      </div>
+      <div class="er-fields">
+        <label class="er-field">
+          <span>名称</span>
+          <input class="ename${errs.name ? ' invalid' : ''}" type="text" value="${esc(e.name || '')}" maxlength="20" placeholder="例如：必应" aria-label="搜索引擎名称">
+        </label>
+        <label class="er-field">
+          <span>搜索地址</span>
+          <input class="esearch${errs.search ? ' invalid' : ''}" type="text" value="${esc(e.search || '')}" placeholder="https://www.example.com/search?q=" spellcheck="false" title="查询前缀，也可用 %s 作为关键词占位">
+        </label>
+        <label class="er-field">
+          <span>主页地址<em>可选</em></span>
+          <input class="ehome${errs.home ? ' invalid' : ''}" type="text" value="${esc(e.home || '')}" placeholder="留空取搜索地址域名" spellcheck="false">
+        </label>
+        <label class="er-field">
+          <span>图标地址<em>可选</em></span>
+          <input class="eicon${errs.icon ? ' invalid' : ''}" type="text" value="${esc(e.icon || '')}" placeholder="留空自动取站点图标" spellcheck="false">
+        </label>
+        <p class="er-msg"${firstErr ? '' : ' hidden'}>${esc(firstErr)}</p>
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty-row">还没有搜索引擎，点下方按钮添加</div>';
+}
+
+function renderEngines(){
+  renderEngineChips();
+  renderEngineRows();
+  const btn = $('#toggleEngineEdit');
+  btn.textContent = engineEditing ? '完成' : '编辑';
+  btn.classList.toggle('primary', engineEditing);
+  $('#engineEditor').hidden = !engineEditing;
+}
+
+function findEngine(el){
+  const row = el.closest('.engine-row');
+  if (!row) return null;
+  return (state.settings.engines || []).find(x => x.id === row.dataset.eid) || null;
+}
+
+/* 勾选/取消：控制引擎是否在前台启用 */
+$('#engineGrid').addEventListener('change', e => {
+  const cb = e.target.closest('input[data-engine]');
+  if (!cb) return;
+  const list = state.settings.engines || [];
+  const eng = list.find(x => x.id === cb.dataset.engine);
+  if (!eng) return;
+  if (!cb.checked && !list.some(x => x !== eng && isEngineOn(x))){
+    cb.checked = true;
+    toast('至少开启一个搜索引擎', true);
+    return;
+  }
+  eng.enabled = cb.checked;
+  renderEngines();
+  markDirty();
+});
+
+$('#toggleEngineEdit').addEventListener('click', () => {
+  engineEditing = !engineEditing;
+  renderEngines();
+});
+
+$('#engineList').addEventListener('input', e => {
+  const t = e.target;
+  const eng = findEngine(t);
+  const row = t.closest('.engine-row');
+  if (!eng || !row) return;
+  if (t.classList.contains('ename')){
+    eng.name = t.value;
+    const lab = row.querySelector('.ename-text');
+    if (lab) lab.textContent = t.value || '未命名';
+  }
+  else if (t.classList.contains('esearch')) eng.search = t.value;
+  else if (t.classList.contains('ehome')) eng.home = t.value;
+  else if (t.classList.contains('eicon')) eng.icon = t.value;
+  else return;
+  if (!t.classList.contains('ename')){
+    // 地址或图标变了，刷新小图标预览
+    row.querySelector('.ebadge').innerHTML = engineBadgeHTML(eng);
+  }
+  refreshEngineErrors(row, eng);
+  markDirty();
+});
+
+$('#engineList').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-eact]');
+  if (!btn) return;
+  const row = btn.closest('.engine-row');
+  const list = state.settings.engines || [];
+  const i = list.findIndex(x => x.id === row.dataset.eid);
+  if (i < 0) return;
+  const act = btn.dataset.eact;
+  const eng = list[i];
+
+  if (act === 'del'){
+    if (list.length <= 1){ toast('至少保留一个搜索引擎', true); return; }
+    const ok = await uiConfirm({
+      title: '删除搜索引擎',
+      message: `确定删除搜索引擎「${eng.name || '未命名'}」？`,
+      okText: '删除', danger: true
+    });
+    if (!ok) return;
+    list.splice(i, 1);
+    // 删掉的是唯一开启的引擎时，自动开启剩下的第一个
+    if (!list.some(isEngineOn)) list[0].enabled = true;
+  } else if (act === 'up' || act === 'down'){
+    const j = act === 'up' ? i - 1 : i + 1;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+  } else return;
+  renderEngines();
+  markDirty();
+});
+
+$('#addEngine').addEventListener('click', () => {
+  const list = state.settings.engines || (state.settings.engines = []);
+  if (list.length >= 20){ toast('搜索引擎最多 20 个', true); return; }
+  const eng = { id: uid(), name: '新引擎', search: '', home: '', icon: '', enabled: true };
+  list.push(eng);
+  renderEngines();
+  markDirty();
+  const row = $('#engineList').querySelector(`[data-eid="${eng.id}"]`);
+  if (row){
+    row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const name = row.querySelector('.ename');
+    if (name){ name.focus(); name.select(); }
+  }
+});
+
+/* 只回填设置字段的值（不重建站点列表、不重建搜索引擎列表），保存后调用不会丢失折叠/展开状态 */
+function renderStyleFields(){
+  const s = state.settings;
+  bindings.forEach(([sel, key, type]) => {
+    const el = $(sel);
+    if (!el) return;
+    if (type === 'text'){
+      const v = s[key] || '';
+      if (el.value !== v) el.value = v;
+    }
+    else if (type === 'check') el.checked = !!s[key];
+  });
+}
+
+function renderStyle(){
+  renderStyleFields();
+  renderLogo();
+  renderEngines();
+}
+
+bindings.forEach(([sel, key, type]) => {
+  const el = $(sel);
+  const evt = (type === 'text') ? 'input' : 'change';
+  el.addEventListener(evt, () => {
+    const s = state.settings;
+    if (type === 'text') s[key] = el.value;
+    else if (type === 'check') s[key] = el.checked;
+    if (type === 'text'){
+      // 预览 iframe 与后台底部页脚实时同步标题与页脚（后台退到登录页时也会显示页脚）
+      renderAdminFooter(state.settings.footer);
+      pushThemeToPreview();
+    } else if (type === 'check'){
+      // 显示时间等开关也实时推给预览 iframe
+      pushThemeToPreview();
+      // 自动获取图标开关变化时，后台列表里的站点徽标与引擎图标立即按新开关刷新
+      if (key === 'faviconEnabled'){
+        document.querySelectorAll('#groups .item .iname').forEach(el => refreshBadge(el));
+        renderEngines();
+      }
+    }
+    markDirty();
+  });
+});
+
+/* ---------- 标签页 ---------- */
+$('#tabs').addEventListener('click', e => {
+  const btn = e.target.closest('[data-tab]');
+  if (!btn) return;
+  [...$('#tabs').children].forEach(b => b.classList.toggle('active', b === btn));
+  ['sites','config','preview'].forEach(t => {
+    $('#tab-' + t).hidden = (t !== btn.dataset.tab);
+  });
+  if (btn.dataset.tab === 'preview') refreshPreview();
+});
+
+function refreshPreview(){
+  const frame = $('#preview');
+  frame.src = (window.NAV_PUBLIC_URL || '/nav') + '?t=' + Date.now();
+}
+$('#preview').addEventListener('load', pushThemeToPreview);
+
+/* ---------- 保存 ---------- */
+async function save(opts){
+  const silent = !!(opts && opts.silent);
+  try {
+    const res = await api('/api/state', { method: 'PUT', body: JSON.stringify(state) });
+    state = res.state;
+    markDirty(false);
+    // 只回填字段与预览，不重建站点列表，保留分类折叠与「更多设置」的展开状态
+    renderStyleFields();
+    renderAdminFooter(state.settings.footer);
+    applyLiveAppearance();
+    if (!silent) toast('已保存');
+    return true;
+  } catch (err) {
+    if (err.status === 409 && err.data && err.data.state){
+      const msg = (err.message || '配置已被其他页面更新') + '，是否重新加载最新配置？';
+      if (await uiConfirm({ title: '配置已更新', message: msg, okText: '重新加载', cancelText: '取消' })){
+        state = err.data.state;
+        markDirty(false);
+        renderAll();
+        toast('已加载最新配置');
+      }
+      return false;
+    }
+    toast(err.message, true);
+    return false;
+  }
+}
+
+$('#btnSave').addEventListener('click', () => save());
+
+$('#btnRefresh').addEventListener('click', refreshPreview);
+
+$('#btnExport').addEventListener('click', () => {
+  location.href = window.NAV_API_BASE + '/export';
+});
+
+$('#btnHtml').addEventListener('click', async () => {
+  try {
+    const res = await fetch('/api/html', { credentials: 'same-origin' });
+    if (!res.ok){
+      let msg = '下载失败 ' + res.status;
+      try { msg = (await res.json()).error || msg; } catch (e) { /* 非 JSON 响应 */ }
+      throw new Error(msg);
+    }
+    const source = res.headers.get('X-HTML-Source');
+    const stale = res.headers.get('X-HTML-Stale') === '1';
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'index.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('已按当前已保存的数据生成并下载 index.html');
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
+
+/* ---------- 通用 ---------- */
+function renderAll(){
+  renderGroups();
+  renderStyle();
+  applyLiveAppearance();
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){
+    e.preventDefault();
+    if (!$('#shell').hidden) save();
+  }
+});
+
+window.addEventListener('beforeunload', e => {
+  if (dirty){ e.preventDefault(); e.returnValue = ''; }
+});
+
+boot();
+</script>
+</body>
+</html>
