@@ -1,6 +1,6 @@
 import { definePlugin } from '@halo-dev/ui-shared'
-import { IconPlug } from '@halo-dev/components'
 import { markRaw } from 'vue'
+import NavMenuIcon from './views/NavMenuIcon.vue'
 
 export default definePlugin({
   components: {},
@@ -17,7 +17,7 @@ export default definePlugin({
           menu: {
             name: '网址导航',
             group: '工具',
-            icon: markRaw(IconPlug),
+            icon: markRaw(NavMenuIcon),
             priority: 0,
           },
         },

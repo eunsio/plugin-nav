@@ -38,8 +38,17 @@ public class NavPageRouter {
         return RouterFunctions.route()
             .GET("/nav", this::publicPage)
             .GET("/nav/", this::publicPage)
+            .GET(NavRender.LOGO_PATH, this::builtinLogo)
             .GET(NavRender.ADMIN_PATH, this::adminPage)
             .build();
+    }
+
+    /** 内置 Logo：供预览页默认值与页面图标引用，不依赖 Halo 根路径下的静态资源。 */
+    private Mono<ServerResponse> builtinLogo(ServerRequest request) {
+        return ServerResponse.ok()
+            .contentType(MediaType.IMAGE_PNG)
+            .header(HttpHeaders.CACHE_CONTROL, "public, max-age=86400")
+            .bodyValue(NavRender.builtinLogoPng());
     }
 
     private Mono<ServerResponse> publicPage(ServerRequest request) {

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" id="favicon" href="/logo.png">
+<link rel="icon" id="favicon" href="/nav/logo.png">
 <title>__NAV_TITLE__</title>
 <style>
   __NAV_THEME_CSS__
@@ -792,13 +792,13 @@ function currentPaletteId(){
 
 /* 后台预览：同步网站 Logo、标题与页脚 */
 function makeDefaultLogo(){
-  return '/logo.png';
+  return '/nav/logo.png';
 }
 
-/* 页脚：把网址与域名渲染成可点击链接，和 Go 端 footerHTML 的行为保持一致 */
+/* 页脚：把网址与域名渲染成可点击链接，与服务端 footerHTML 的行为保持一致 */
 const FOOTER_LINK_RE = /https?:\/\/[^\s<>"']+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
 const FOOTER_TAIL_RE = /[.,;:!?)\]）】》」，。；：！？、'"]+$/;
-/* 普通文字按换行拆成文本节点与 <br>，与 Go 端 escapeWithBreaks 的换行处理保持一致 */
+/* 普通文字按换行拆成文本节点与 <br>，与服务端 escapeWithBreaks 的换行处理保持一致 */
 function appendFooterText(el, text){
   String(text || '').split('\n').forEach((part, i) => {
     if (i > 0) el.appendChild(document.createElement('br'));
@@ -826,7 +826,7 @@ function renderFooter(el, text){
   if (last < text.length) appendFooterText(el, text.slice(last));
 }
 
-/* 取页脚里的第一个网址/域名，作为左上角品牌链接（与 Go 端 footerFirstURL 一致） */
+/* 取页脚里的第一个网址/域名，作为左上角品牌链接（与服务端 footerFirstURL 一致） */
 function firstFooterHref(text){
   FOOTER_LINK_RE.lastIndex = 0;
   const m = FOOTER_LINK_RE.exec(String(text || ''));

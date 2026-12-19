@@ -32,15 +32,19 @@ cd plugin-nav
 
 前台导航页 `/nav`：
 
-![前台导航页](docs/screenshots/01-front-nav.png)
+![前台导航页](docs/screenshots/01-front-nav.png?v=20261220)
 
 Console 内嵌后台（工具 → 网址导航）：
 
-![Console 后台](docs/screenshots/02-console-admin.png)
+![Console 后台](docs/screenshots/02-console-admin.png?v=20261220)
 
 后台配置页（含自动获取图标开关与隐私提示）：
 
-![后台配置页](docs/screenshots/03-admin-config.png)
+![后台配置页](docs/screenshots/03-admin-config.png?v=20261220)
+
+分类与站点管理页（后台「站点」标签）：
+
+![分类与站点管理](docs/screenshots/04-admin-groups.png?v=20261220)
 
 ## 安装到 Halo
 
@@ -186,6 +190,7 @@ plugin-nav/
 - 预置数据更新（2026-12-19 晚）：调整为 11 个分类、150 个常用站点，站点徽标统一为默认风格（无自定义底色）
 - 布局调整（2026-12-19 晚）：前台 `/nav` 改为分组面板 + 等宽网格（桌面 5 列，递减 4/3/2 列），分组标题右侧带站点数量；每个分组的站点数按 5 列对齐，分类顺序按使用频率重排
 - Logo 更新（2026-12-19 晚）：内置 `logo.png` 换为 512×512 透明底新标识（网页头图、后台、页面 favicon 同步生效），上架资料 `deploy/store-assets/logo.png` 同步提供
+- 图标与预览修复（2026-12-20）：内置 Logo 改由插件路由 `/nav/logo.png` 提供（不再依赖站点根路径，后台「预览」标签页 Logo 正常显示）；Console 侧边栏「工具 → 网址导航」菜单图标由通用图标改为新 Logo 同款（云朵 + 纸飞机，内联 SVG，随主题色自适应）
 
 ## 已知说明
 

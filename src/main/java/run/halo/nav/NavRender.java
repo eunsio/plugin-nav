@@ -30,6 +30,8 @@ public class NavRender {
     public static final String CONSOLE_API_BASE = "/apis/console.api.nav.halo.run/v1alpha1";
     public static final String PUBLIC_PATH = "/nav";
     public static final String ADMIN_PATH = "/nav-admin";
+    /** 内置 Logo 的可访问路径（由插件路由提供，避免依赖站点根路径的 /logo.png）。 */
+    public static final String LOGO_PATH = "/nav/logo.png";
     /** 可选的第三方 favicon 服务地址，仅在 settings.faviconEnabled 开启时使用。 */
     static final String FAVICON_SERVICE = "https://favicon.im/";
 
@@ -562,6 +564,11 @@ public class NavRender {
 
     public static String defaultLogoData() {
         return DEFAULT_LOGO_DATA;
+    }
+
+    /** 内置 Logo 的 PNG 字节，供 /nav/logo.png 路由直接输出。 */
+    public static byte[] builtinLogoPng() {
+        return LOGO_PNG;
     }
 
     private static String fill(String template, Map<String, String> vars) {

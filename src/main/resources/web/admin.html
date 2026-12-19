@@ -1719,7 +1719,7 @@ function pushThemeToPreview(){
 /* 后台底部页脚：与前台一致，把网址/域名变成可点击链接（当前页跳转），改页脚时实时更新 */
 const FOOTER_LINK_RE = /https?:\/\/[^\s<>"']+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
 const FOOTER_TAIL_RE = /[.,;:!?)\]）】》」，。；：！？、'"]+$/;
-/* 普通文字按换行拆成文本节点与 <br>，与 Go 端 escapeWithBreaks 保持一致 */
+/* 普通文字按换行拆成文本节点与 <br>，与页脚换行渲染逻辑保持一致 */
 function appendFooterText(el, text){
   String(text || '').split('\n').forEach((part, i) => {
     if (i > 0) el.appendChild(document.createElement('br'));
