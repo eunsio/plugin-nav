@@ -1,5 +1,8 @@
 # plugin-nav（网址导航 Halo 插件）
 
+[![Release](https://img.shields.io/github/v/release/eunsio/plugin-nav)](https://github.com/eunsio/plugin-nav/releases)
+[![License](https://img.shields.io/github/license/eunsio/plugin-nav)](LICENSE)
+
 把原 Go 版导航项目（`../navadmin`）改造成 Halo 2.27+ 插件：
 
 - 前台导航页：`/nav`（公开访问）
@@ -27,7 +30,7 @@ cd plugin-nav
 
 ## 安装到 Halo
 
-1. 在 Halo 2.27+ 的 Console →「插件」→ 上传 `plugin-nav-1.0.0.jar`，安装后启用。
+1. 在 [Releases](https://github.com/eunsio/plugin-nav/releases) 下载最新 `plugin-nav-1.0.0.jar`，在 Halo 2.27+ 的 Console →「插件」→ 上传安装并启用。
 2. 启用后访问：
    - 前台：`http://<你的站点>/nav`
    - 后台：Console 左侧菜单「工具 → 网址导航」；直接打开 `http://<你的站点>/nav-admin` 也可以（需已登录 Halo）。
