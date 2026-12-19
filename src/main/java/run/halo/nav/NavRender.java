@@ -180,7 +180,7 @@ public class NavRender {
                 continue;
             }
             b.append("  <section>\n");
-            b.append("    <h2>").append(esc(g.getName())).append("</h2>\n");
+            b.append("    <h2 data-n=\"").append(items.size()).append("\">").append(esc(g.getName())).append("</h2>\n");
             b.append("    <div class=\"grid\">\n");
             for (NavConfig.Item it : items) {
                 String icon = iconFor(it, faviconEnabled);
@@ -628,6 +628,7 @@ public class NavRender {
             + "  --tile-shadow:" + tileShadow + ";\n"
             + "  --letter:" + letter + ";\n"
             + "  --hover:0 8px 22px -14px rgba(17,19,23,.45);\n"
+            + "  --panel-shadow:0 1px 2px rgba(17,19,23,.035), 0 14px 34px -28px rgba(17,19,23,.38);\n"
             + "}\n"
             + "[data-theme=\"dark\"]{\n"
             + "  --accent:" + DEFAULT_ACCENT_DARK + ";\n"
@@ -641,6 +642,7 @@ public class NavRender {
             + "  --tile-shadow:" + darkShadow + ";\n"
             + "  --letter:" + darkLetter + ";\n"
             + "  --hover:0 10px 24px -16px rgba(0,0,0,1);\n"
+            + "  --panel-shadow:0 1px 2px rgba(0,0,0,.35), 0 18px 40px -30px rgba(0,0,0,.9);\n"
             + "}";
     }
 
