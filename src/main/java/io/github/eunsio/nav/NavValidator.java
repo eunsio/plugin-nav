@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 import java.net.URI;
 import java.security.SecureRandom;
@@ -168,6 +168,7 @@ public final class NavValidator {
             throw new NavValidationException("至少开启一个搜索引擎");
         }
         settings.setEngines(normalizedEngines);
+        settings.setSiteContent(normalizeSiteContent(settings.getSiteContent()));
 
         List<NavConfig.Group> groups = spec.getGroups();
         if (groups == null || groups.isEmpty()) {
@@ -250,6 +251,45 @@ public final class NavValidator {
             }
             g.setItems(normalizedItems);
         }
+    }
+
+    /**
+     * 规范化站内内容聚合配置：空值补齐默认值，数量上限 1~50，标题为空时使用默认标题。
+     */
+    static NavConfig.SiteContent normalizeSiteContent(NavConfig.SiteContent c) {
+        if (c == null) {
+            c = new NavConfig.SiteContent();
+        }
+        c.setPostsTitle(siteTitle(c.getPostsTitle(), "最新文章"));
+        c.setPagesTitle(siteTitle(c.getPagesTitle(), "独立页面"));
+        c.setCategoriesTitle(siteTitle(c.getCategoriesTitle(), "内容分类"));
+        c.setTagsTitle(siteTitle(c.getTagsTitle(), "内容标签"));
+        c.setMaxPosts(siteMax(c.getMaxPosts(), 12));
+        c.setMaxPages(siteMax(c.getMaxPages(), 12));
+        c.setMaxCategories(siteMax(c.getMaxCategories(), 12));
+        c.setMaxTags(siteMax(c.getMaxTags(), 20));
+        return c;
+    }
+
+    private static String siteTitle(String v, String fallback) {
+        String t = trim(v);
+        if (t.isEmpty()) {
+            return fallback;
+        }
+        if (runeLength(t) > 20) {
+            throw new NavValidationException("站内内容分组标题「" + t + "」过长（最多 20 字）");
+        }
+        return t;
+    }
+
+    private static int siteMax(int v, int fallback) {
+        if (v == 0) {
+            return fallback;
+        }
+        if (v < 1 || v > 50) {
+            throw new NavValidationException("站内内容分组最多显示条数需在 1~50 之间");
+        }
+        return v;
     }
 
     static String trim(String v) {

@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.http.MediaType.TEXT_HTML;
@@ -22,22 +22,24 @@ import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
 
 /**
- * Console 端自定义 API（/apis/console.api.nav.halo.run/v1alpha1/**），供后台管理页读写配置与导出数据。
+ * Console 端自定义 API（/apis/console.api.eunsio.github.io/v1alpha1/**），供后台管理页读写配置与导出数据。
  * 鉴权交给 Halo：超级管理员或拥有本插件角色模板权限的用户可访问。
  */
 @Component
 public class NavConsoleEndpoint implements CustomEndpoint {
 
-    public static final String GROUP = "console.api.nav.halo.run";
+    public static final String GROUP = "console.api." + NavConfig.GROUP;
     public static final String VERSION = "v1alpha1";
     private static final MediaType TEXT_HTML_UTF8 = new MediaType("text", "html", StandardCharsets.UTF_8);
 
     private final NavConfigService service;
     private final NavRender render;
+    private final NavSiteContentService siteContent;
 
-    public NavConsoleEndpoint(NavConfigService service, NavRender render) {
+    public NavConsoleEndpoint(NavConfigService service, NavRender render, NavSiteContentService siteContent) {
         this.service = service;
         this.render = render;
+        this.siteContent = siteContent;
     }
 
     @Override
@@ -108,7 +110,9 @@ public class NavConsoleEndpoint implements CustomEndpoint {
     private Mono<ServerResponse> downloadHtml(ServerRequest request) {
         return service
             .getConfig()
-            .map(cfg -> render.renderPage(cfg.getSpec()))
+            .flatMap(cfg -> siteContent
+                .load(cfg.getSpec().getSettings().getSiteContent())
+                .map(groups -> render.renderPage(cfg.getSpec(), groups)))
             .flatMap(html -> ServerResponse.ok()
                 .contentType(TEXT_HTML_UTF8)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"index.html\"")

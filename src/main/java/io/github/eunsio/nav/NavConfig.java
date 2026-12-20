@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -11,12 +11,15 @@ import run.halo.app.extension.GVK;
  * 导航站配置：整站外观、搜索引擎与分类/站点数据保存在这个单例自定义模型中（metadata.name = default）。
  */
 @GVK(
-    group = "nav.halo.run",
+    group = NavConfig.GROUP,
     version = "v1alpha1",
     kind = "NavConfig",
     plural = "navconfigs",
     singular = "navconfig")
 public class NavConfig extends AbstractExtension {
+
+    /** 自定义模型的 GVK group：使用开发者自有域名，不占用 Halo 的 *.halo.run 命名空间。 */
+    public static final String GROUP = "eunsio.github.io";
 
     @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private Spec spec;
@@ -83,6 +86,8 @@ public class NavConfig extends AbstractExtension {
         /** 是否允许在未单独设置图标时，按站点域名向第三方服务 favicon.im 请求图标（默认关闭，避免泄露访客访问的站点）。 */
         private boolean faviconEnabled;
         private List<Engine> engines = new ArrayList<>();
+        /** 站内内容聚合：把 Halo 中已发布且公开的文章、独立页面、分类与标签追加为导航分组。 */
+        private SiteContent siteContent = new SiteContent();
 
         public String getTitle() {
             return title;
@@ -138,6 +143,137 @@ public class NavConfig extends AbstractExtension {
 
         public void setEngines(List<Engine> engines) {
             this.engines = engines;
+        }
+
+        public SiteContent getSiteContent() {
+            return siteContent;
+        }
+
+        public void setSiteContent(SiteContent siteContent) {
+            this.siteContent = siteContent;
+        }
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(name = "NavSiteContent")
+    public static class SiteContent {
+
+        private boolean enabled = true;
+        private boolean postsEnabled = true;
+        private int maxPosts = 12;
+        private String postsTitle = "最新文章";
+        private boolean pagesEnabled = true;
+        private int maxPages = 12;
+        private String pagesTitle = "独立页面";
+        private boolean categoriesEnabled = true;
+        private int maxCategories = 12;
+        private String categoriesTitle = "内容分类";
+        private boolean tagsEnabled = true;
+        private int maxTags = 20;
+        private String tagsTitle = "内容标签";
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public boolean isPostsEnabled() {
+            return postsEnabled;
+        }
+
+        public void setPostsEnabled(boolean postsEnabled) {
+            this.postsEnabled = postsEnabled;
+        }
+
+        public int getMaxPosts() {
+            return maxPosts;
+        }
+
+        public void setMaxPosts(int maxPosts) {
+            this.maxPosts = maxPosts;
+        }
+
+        public String getPostsTitle() {
+            return postsTitle;
+        }
+
+        public void setPostsTitle(String postsTitle) {
+            this.postsTitle = postsTitle;
+        }
+
+        public boolean isPagesEnabled() {
+            return pagesEnabled;
+        }
+
+        public void setPagesEnabled(boolean pagesEnabled) {
+            this.pagesEnabled = pagesEnabled;
+        }
+
+        public int getMaxPages() {
+            return maxPages;
+        }
+
+        public void setMaxPages(int maxPages) {
+            this.maxPages = maxPages;
+        }
+
+        public String getPagesTitle() {
+            return pagesTitle;
+        }
+
+        public void setPagesTitle(String pagesTitle) {
+            this.pagesTitle = pagesTitle;
+        }
+
+        public boolean isCategoriesEnabled() {
+            return categoriesEnabled;
+        }
+
+        public void setCategoriesEnabled(boolean categoriesEnabled) {
+            this.categoriesEnabled = categoriesEnabled;
+        }
+
+        public int getMaxCategories() {
+            return maxCategories;
+        }
+
+        public void setMaxCategories(int maxCategories) {
+            this.maxCategories = maxCategories;
+        }
+
+        public String getCategoriesTitle() {
+            return categoriesTitle;
+        }
+
+        public void setCategoriesTitle(String categoriesTitle) {
+            this.categoriesTitle = categoriesTitle;
+        }
+
+        public boolean isTagsEnabled() {
+            return tagsEnabled;
+        }
+
+        public void setTagsEnabled(boolean tagsEnabled) {
+            this.tagsEnabled = tagsEnabled;
+        }
+
+        public int getMaxTags() {
+            return maxTags;
+        }
+
+        public void setMaxTags(int maxTags) {
+            this.maxTags = maxTags;
+        }
+
+        public String getTagsTitle() {
+            return tagsTitle;
+        }
+
+        public void setTagsTitle(String tagsTitle) {
+            this.tagsTitle = tagsTitle;
         }
     }
 

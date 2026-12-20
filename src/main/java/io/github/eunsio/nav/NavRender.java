@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class NavRender {
 
-    public static final String CONSOLE_API_BASE = "/apis/console.api.nav.halo.run/v1alpha1";
+    public static final String CONSOLE_API_BASE = "/apis/" + NavConsoleEndpoint.GROUP + "/" + NavConsoleEndpoint.VERSION;
     public static final String PUBLIC_PATH = "/nav";
     public static final String ADMIN_PATH = "/nav-admin";
     /** 内置 Logo 的可访问路径（由插件路由提供，避免依赖站点根路径的 /logo.png）。 */
@@ -72,6 +72,11 @@ public class NavRender {
     // ------------------------------------------------------------------
 
     public String renderPage(NavConfig.Spec spec) {
+        return renderPage(spec, List.of());
+    }
+
+    /** 渲染前台导航页：除手工维护的外部站点分组外，附加由 Halo 站内内容聚合出的分组。 */
+    public String renderPage(NavConfig.Spec spec, List<NavSiteContentService.GroupView> siteGroups) {
         NavConfig.Settings settings = spec.getSettings();
         boolean favicon = settings.isFaviconEnabled();
         List<EngineView> engines = enabledEngines(spec, favicon);
@@ -85,9 +90,66 @@ public class NavRender {
         vars.put("__NAV_CLOCK_HIDDEN__", settings.isShowClock() ? "" : " hidden");
         vars.put("__NAV_FIRST_ENGINE_LABEL__", esc(engines.get(0).label));
         vars.put("__NAV_ENGINE_OPTIONS__", engineOptionsHtml(engines));
-        vars.put("__NAV_GROUPS__", groupsHtml(spec, favicon));
+        vars.put("__NAV_GROUPS__", joinGroups(groupsHtml(spec, favicon),
+            siteGroupsHtml(siteGroups == null ? List.of() : siteGroups)));
         vars.put("__NAV_FOOTER__", footerHtml(settings.getFooter()));
         return fill(TEMPLATE_NAV, vars);
+    }
+
+    private static String joinGroups(String external, String internal) {
+        if (internal.isEmpty()) {
+            return external;
+        }
+        if (external.isEmpty()) {
+            return internal;
+        }
+        return external + "\n" + internal;
+    }
+
+    /** 站内内容分组：链接指向本站文章/页面/分类/标签，卡片带 inner 标记与首字徽标。 */
+    private String siteGroupsHtml(List<NavSiteContentService.GroupView> siteGroups) {
+        StringBuilder b = new StringBuilder();
+        for (NavSiteContentService.GroupView g : siteGroups) {
+            if (g == null || g.items() == null || g.items().isEmpty()) {
+                continue;
+            }
+            b.append("  <section class=\"inner-group\">\n");
+            b.append("    <h2 data-n=\"")
+                .append(g.items().size())
+                .append("\" data-kind=\"inner\">")
+                .append(esc(g.title()))
+                .append("</h2>\n");
+            b.append("    <div class=\"grid\">\n");
+            for (NavSiteContentService.ItemView it : g.items()) {
+                String name = it.name() == null ? "" : it.name();
+                b.append("      <a class=\"card inner\" href=\"")
+                    .append(escAttr(it.url()))
+                    .append("\" data-search=\"")
+                    .append(escAttr(searchKey(name)))
+                    .append("\">\n");
+                b.append("        <span class=\"badge inner\">\n");
+                b.append("          <span class=\"ph\">")
+                    .append(esc(siteInitial(name)))
+                    .append("</span>\n");
+                b.append("        </span>\n");
+                b.append("        <span class=\"name\">").append(esc(name)).append("</span>\n");
+                b.append("      </a>\n");
+            }
+            b.append("    </div>\n");
+            b.append("  </section>\n");
+        }
+        return b.toString().stripTrailing();
+    }
+
+    private static String siteInitial(String name) {
+        for (int i = 0; i < name.length(); ) {
+            int cp = name.codePointAt(i);
+            if (Character.isLetterOrDigit(cp)) {
+                return new String(Character.toChars(cp)).toUpperCase();
+            }
+            i += Character.charCount(cp);
+        }
+        return "·";
     }
 
     private static final class EngineView {

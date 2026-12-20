@@ -287,6 +287,23 @@
   .preset.active{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft);font-weight:600}
   .panel h2.sub{margin-top:18px}
 
+  /* 站内内容聚合设置 */
+  #scDetail{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  #scDetail.off{opacity:.45;pointer-events:none}
+  .sc-row{
+    display:grid;grid-template-columns:minmax(88px,.6fr) minmax(0,1.4fr) 108px;
+    align-items:end;gap:12px;
+    padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;
+  }
+  .sc-row .switch{align-self:center}
+  .sc-row .ctl input[type=text],.sc-row .ctl input[type=number]{
+    height:32px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;
+    font-size:12.5px;color:var(--text);width:100%;
+  }
+  .sc-row .ctl input[type=text]:focus,.sc-row .ctl input[type=number]:focus{
+    outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-soft);
+  }
+
   /* 搜索引擎：默认一排勾选卡片，右上角「编辑」才展开增删改 */
   .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
   .panel-head h2{margin:0}
@@ -668,6 +685,38 @@
       <div class="engine-editor" id="engineEditor" hidden>
         <div class="engine-list" id="engineList"></div>
         <button class="btn" id="addEngine" type="button" style="margin-top:10px">+ 添加搜索引擎</button>
+      </div>
+    </div>
+
+    <div class="panel" id="siteContentPanel">
+      <div class="panel-head">
+        <h2>站内内容导航</h2>
+      </div>
+      <div class="row">
+        <label class="switch"><input type="checkbox" id="scEnabled">把本站已发布的文章、页面、分类与标签聚合为导航分组</label>
+      </div>
+      <p class="hint">只读取本站已发布且公开的内容，自动出现在前台导航页的末尾；无需手动维护链接，新增文章或新建分类后刷新导航页即可看到。</p>
+      <div id="scDetail">
+        <div class="sc-row">
+          <label class="switch"><input type="checkbox" id="scPosts">最新文章</label>
+          <label class="ctl sc-title"><span>分组标题</span><input type="text" id="scPostsTitle" maxlength="20"></label>
+          <label class="ctl sc-num"><span>最多显示</span><input type="number" id="scPostsMax" min="1" max="50"></label>
+        </div>
+        <div class="sc-row">
+          <label class="switch"><input type="checkbox" id="scPages">独立页面</label>
+          <label class="ctl sc-title"><span>分组标题</span><input type="text" id="scPagesTitle" maxlength="20"></label>
+          <label class="ctl sc-num"><span>最多显示</span><input type="number" id="scPagesMax" min="1" max="50"></label>
+        </div>
+        <div class="sc-row">
+          <label class="switch"><input type="checkbox" id="scCategories">内容分类</label>
+          <label class="ctl sc-title"><span>分组标题</span><input type="text" id="scCategoriesTitle" maxlength="20"></label>
+          <label class="ctl sc-num"><span>最多显示</span><input type="number" id="scCategoriesMax" min="1" max="50"></label>
+        </div>
+        <div class="sc-row">
+          <label class="switch"><input type="checkbox" id="scTags">内容标签</label>
+          <label class="ctl sc-title"><span>分组标题</span><input type="text" id="scTagsTitle" maxlength="20"></label>
+          <label class="ctl sc-num"><span>最多显示</span><input type="number" id="scTagsMax" min="1" max="50"></label>
+        </div>
       </div>
     </div>
 
@@ -1691,6 +1740,66 @@ const bindings = [
   ['#sFavicon', 'faviconEnabled', 'check']
 ];
 
+/* ---------- 站内内容导航 ---------- */
+const SC_FIELDS = [
+  ['scEnabled', 'enabled', 'check'],
+  ['scPosts', 'postsEnabled', 'check'],
+  ['scPostsTitle', 'postsTitle', 'text'],
+  ['scPostsMax', 'maxPosts', 'int'],
+  ['scPages', 'pagesEnabled', 'check'],
+  ['scPagesTitle', 'pagesTitle', 'text'],
+  ['scPagesMax', 'maxPages', 'int'],
+  ['scCategories', 'categoriesEnabled', 'check'],
+  ['scCategoriesTitle', 'categoriesTitle', 'text'],
+  ['scCategoriesMax', 'maxCategories', 'int'],
+  ['scTags', 'tagsEnabled', 'check'],
+  ['scTagsTitle', 'tagsTitle', 'text'],
+  ['scTagsMax', 'maxTags', 'int']
+];
+
+function siteContentCfg(){
+  if (!state || !state.settings) return {};
+  if (!state.settings.siteContent) state.settings.siteContent = {};
+  return state.settings.siteContent;
+}
+
+function renderSiteContent(){
+  const cfg = siteContentCfg();
+  SC_FIELDS.forEach(([id, key, type]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (type === 'check') el.checked = cfg[key] !== false;
+    else if (type === 'int'){
+      const v = Number(cfg[key]);
+      el.value = Number.isFinite(v) && v > 0 ? v : '';
+    }
+    else el.value = cfg[key] || '';
+  });
+  const detail = document.getElementById('scDetail');
+  if (detail) detail.classList.toggle('off', !cfg.enabled);
+}
+
+SC_FIELDS.forEach(([id, key, type]) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const evt = type === 'check' ? 'change' : 'input';
+  el.addEventListener(evt, () => {
+    const cfg = siteContentCfg();
+    if (type === 'check') cfg[key] = el.checked;
+    else if (type === 'int'){
+      const raw = el.value.trim();
+      cfg[key] = raw === '' ? 0 : Math.max(1, Math.min(50, parseInt(raw, 10) || 0));
+    }
+    else cfg[key] = el.value;
+    if (key === 'enabled'){
+      const detail = document.getElementById('scDetail');
+      if (detail) detail.classList.toggle('off', !cfg.enabled);
+    }
+    pushThemeToPreview();
+    markDirty();
+  });
+});
+
 /* ---------- 实时外观：改颜色立即作用于后台背景与预览 ---------- */
 function hexToRgba(hex, alpha){
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
@@ -2049,6 +2158,7 @@ async function save(opts){
     markDirty(false);
     // 只回填字段与预览，不重建站点列表，保留分类折叠与「更多设置」的展开状态
     renderStyleFields();
+    renderSiteContent();
     renderAdminFooter(state.settings.footer);
     applyLiveAppearance();
     if (!silent) toast('已保存');
@@ -2106,6 +2216,7 @@ $('#btnHtml').addEventListener('click', async () => {
 function renderAll(){
   renderGroups();
   renderStyle();
+  renderSiteContent();
   applyLiveAppearance();
 }
 

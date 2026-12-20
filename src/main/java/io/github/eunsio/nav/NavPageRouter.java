@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 import java.nio.charset.StandardCharsets;
 import org.springframework.context.annotation.Bean;
@@ -27,10 +27,12 @@ public class NavPageRouter {
 
     private final NavConfigService service;
     private final NavRender render;
+    private final NavSiteContentService siteContent;
 
-    public NavPageRouter(NavConfigService service, NavRender render) {
+    public NavPageRouter(NavConfigService service, NavRender render, NavSiteContentService siteContent) {
         this.service = service;
         this.render = render;
+        this.siteContent = siteContent;
     }
 
     @Bean
@@ -54,7 +56,9 @@ public class NavPageRouter {
     private Mono<ServerResponse> publicPage(ServerRequest request) {
         return service
             .getConfig()
-            .map(cfg -> render.renderPage(cfg.getSpec()))
+            .flatMap(cfg -> siteContent
+                .load(cfg.getSpec().getSettings().getSiteContent())
+                .map(groups -> render.renderPage(cfg.getSpec(), groups)))
             .flatMap(html -> ServerResponse.ok()
                 .contentType(TEXT_HTML_UTF8)
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
@@ -105,8 +109,8 @@ public class NavPageRouter {
     }
 
     /**
-     * 允许超级管理员或拥有本插件角色模板权限（权限串包含 plugin-nav / nav.halo.run）的用户进入管理页；
-     * 实际数据接口的权限仍由 Halo RBAC 对 /apis/console.api.nav.halo.run/** 强制校验。
+     * 允许超级管理员或拥有本插件角色模板（plugin-nav-role-manage / plugin-nav）的用户进入管理页；
+     * 实际数据接口的权限仍由 Halo RBAC 对 /apis/console.api.eunsio.github.io/** 强制校验。
      */
     private static boolean canManage(Authentication auth) {
         return auth.getAuthorities().stream().anyMatch(a -> {
@@ -114,8 +118,7 @@ public class NavPageRouter {
             String lower = name.toLowerCase();
             return lower.contains("super-role")
                 || lower.contains("super_admin")
-                || lower.contains("plugin-nav")
-                || lower.contains("nav.halo.run");
+                || lower.contains("plugin-nav");
         });
     }
 

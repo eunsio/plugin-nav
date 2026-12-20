@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 /**
  * 保存时发现版本冲突（对应 HTTP 409），state 为服务器上的最新配置。

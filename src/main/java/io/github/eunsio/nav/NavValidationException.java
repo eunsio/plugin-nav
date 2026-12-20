@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 /**
  * 配置校验失败（对应 HTTP 400）。

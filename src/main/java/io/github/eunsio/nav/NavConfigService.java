@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 import java.time.Instant;
 import org.springframework.stereotype.Service;
@@ -14,7 +14,7 @@ import run.halo.app.extension.ReactiveExtensionClient;
 public class NavConfigService {
 
     public static final String CONFIG_NAME = "default";
-    private static final String API_VERSION = "nav.halo.run/v1alpha1";
+    private static final String API_VERSION = NavConfig.GROUP + "/v1alpha1";
     private static final String KIND = "NavConfig";
 
     private final ReactiveExtensionClient client;

@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -216,6 +216,75 @@ class NavRenderTest {
         NavConfig.Spec noEngine = NavValidator.defaultSpec();
         noEngine.getSettings().getEngines().forEach(e -> e.setEnabled(false));
         assertThrows(NavValidationException.class, () -> NavValidator.normalize(noEngine));
+    }
+
+    @Test
+    void renderPageAppendsSiteContentGroups() {
+        NavConfig.Spec spec = NavValidator.defaultSpec();
+        List<NavSiteContentService.GroupView> groups = List.of(
+            new NavSiteContentService.GroupView("最新文章", List.of(
+                new NavSiteContentService.ItemView("Halo 入门指南", "/archives/hello"))),
+            new NavSiteContentService.GroupView("内容标签", List.of(
+                new NavSiteContentService.ItemView("Java", "/tags/java"))));
+
+        String html = render.renderPage(spec, groups);
+        assertFalse(html.contains("__NAV_"), "仍有未替换的占位符");
+        assertTrue(html.contains("<section class=\"inner-group\">"));
+        assertTrue(html.contains("data-kind=\"inner\">最新文章</h2>"));
+        assertTrue(html.contains("href=\"/archives/hello\""));
+        assertTrue(html.contains("href=\"/tags/java\""));
+        assertTrue(html.contains("<span class=\"name\">Halo 入门指南</span>"));
+        assertTrue(html.contains("data-search=\"halo 入门指南"));
+        // 外部站点分组仍然保留
+        assertTrue(html.contains("href=\"https://github.com\""));
+    }
+
+    @Test
+    void renderPageSkipsEmptySiteContentGroupsAndEscapesTitles() {
+        NavConfig.Spec spec = NavValidator.defaultSpec();
+        List<NavSiteContentService.GroupView> groups = List.of(
+            new NavSiteContentService.GroupView("<b>空分组</b>", List.of()),
+            new NavSiteContentService.GroupView("<script>x</script>", List.of(
+                new NavSiteContentService.ItemView("A&B<", "/archives/a"))));
+
+        String html = render.renderPage(spec, groups);
+        assertFalse(html.contains("空分组"), "空分组不应输出");
+        assertFalse(html.contains("<script>x</script>"));
+        assertTrue(html.contains("&lt;script&gt;x&lt;/script&gt;"));
+        assertTrue(html.contains("<span class=\"name\">A&amp;B&lt;</span>"));
+    }
+
+    @Test
+    void siteContentDefaultsAndLimits() {
+        NavConfig.Spec spec = NavValidator.defaultSpec();
+        assertTrue(spec.getSettings().getSiteContent().isEnabled(), "站内内容默认开启");
+        assertEquals("最新文章", spec.getSettings().getSiteContent().getPostsTitle());
+        assertEquals(12, spec.getSettings().getSiteContent().getMaxPosts());
+
+        NavConfig.SiteContent bad = new NavConfig.SiteContent();
+        bad.setMaxPosts(0);
+        bad.setMaxTags(51);
+        assertThrows(NavValidationException.class, () -> NavValidator.normalizeSiteContent(bad));
+
+        NavConfig.SiteContent tuned = new NavConfig.SiteContent();
+        tuned.setPostsTitle("  ");
+        tuned.setMaxCategories(0);
+        tuned.setMaxTags(30);
+        NavConfig.SiteContent normalized = NavValidator.normalizeSiteContent(tuned);
+        assertEquals("最新文章", normalized.getPostsTitle());
+        assertEquals(12, normalized.getMaxCategories());
+        assertEquals(30, normalized.getMaxTags());
+        // 未设置的开关保持默认（开启）
+        assertTrue(normalized.isPagesEnabled());
+    }
+
+    @Test
+    void shortNameTruncatesLongTitles() {
+        assertEquals("短标题", NavSiteContentService.shortName(" 短标题 "));
+        String longTitle = "这是一个非常非常非常非常非常长的文章标题用来测试截断逻辑";
+        String shorted = NavSiteContentService.shortName(longTitle);
+        assertTrue(shorted.endsWith("…"));
+        assertEquals(24, shorted.codePointCount(0, shorted.length()));
     }
 
     @Test

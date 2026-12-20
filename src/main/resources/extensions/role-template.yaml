@@ -10,10 +10,13 @@ metadata:
     rbac.authorization.halo.run/ui-permissions: |
       ["plugin:plugin-nav:manage"]
 rules:
-  # 按最小权限拆分：读取登录态/配置/导出用 get，保存配置用 update，不再授予通配符权限
-  - apiGroups: ["console.api.nav.halo.run"]
+  # Halo 的 RequestInfoFactory 会把「没有资源名的 GET 请求」解析成 list 动词
+  # （GET /apis/<group>/<version>/<resource> -> verb=list；路径里带 {name} 的 GET 才是 get）。
+  # 本插件的 Console 接口路径都没有 {name} 段，所以读取类接口必须授予 list；
+  # 保存配置是 PUT，对应 update。这里按最小权限只授予实际用到的动词。
+  - apiGroups: ["console.api.eunsio.github.io"]
     resources: ["session", "export", "html"]
-    verbs: ["get"]
-  - apiGroups: ["console.api.nav.halo.run"]
+    verbs: ["list"]
+  - apiGroups: ["console.api.eunsio.github.io"]
     resources: ["state"]
-    verbs: ["get", "update"]
+    verbs: ["list", "update"]

@@ -1,4 +1,4 @@
-package run.halo.nav;
+package io.github.eunsio.nav;
 
 import org.springframework.stereotype.Component;
 import run.halo.app.extension.Scheme;

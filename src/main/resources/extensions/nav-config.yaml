@@ -1,6 +1,6 @@
 # 网址导航的预置配置（插件首次启用时由 Halo 自动创建）。
 # 带 halo.run/do-not-overwrite 标签，插件重启不会覆盖你在后台做的修改。
-apiVersion: "nav.halo.run/v1alpha1"
+apiVersion: "eunsio.github.io/v1alpha1"
 kind: "NavConfig"
 metadata:
   name: "default"
