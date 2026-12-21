@@ -1,7 +1,7 @@
-# 人工测试与审查报告（plugin-nav v1.0.0 审核整改）
+# 人工测试与审查报告（plugin-nav v1.0.0 审核整改 + 后台 UI 重构）
 
-> 对应 Halo 应用市场审核意见（2026-12-20）第 3、4 条与审核指南 `#41-功能与用户体验`、`#46-AI-辅助生成`。
-> 测试环境：Halo 2.27.4（H2，Windows 本地，deployment 模式），插件制品 `build/libs/plugin-nav-1.0.0.jar`（493567 字节，sha256 `c3e18a2a99d6fa1b5b4ec0301b70b5a69c3ea75184a4e871a9ef2454de8a798d`），浏览器 Chrome 159.0.8154.58 Headless（CDP 自动化操作真实页面，非接口 mock）。
+> 对应 Halo 应用市场审核意见（2026-12-20）第 3、4 条与审核指南 `#41-功能与用户体验`、`#46-AI-辅助生成`；另含 2026-12-21 后台重构为 Halo Console 原生页面的验证记录（见第 7 节）。
+> 测试环境：Halo 2.27.4（H2，Windows 本地，deployment 模式），插件制品 `build/libs/plugin-nav-1.0.0.jar`（484951 字节，sha256 `a8ce4e20efd85bcd5a55f871f0cff0ffdd401f1584077bf8ed0a15b5c1cbe169`），浏览器 Chrome 159.0.8154.58 Headless（CDP 自动化操作真实页面，非接口 mock）。
 > 测试账号：`admin`（超级管理员）、`navtester`（普通用户，仅分配角色模板 `plugin-nav-role-manage`）、`navnobody`（普通用户，仅默认 `guest`，未分配本插件角色）。
 
 ## 1. 自动化单元测试
@@ -11,9 +11,11 @@
 | 测试类 | 用例数 | 失败 | 覆盖内容 |
 |---|---|---|---|
 | `NavPluginTest` | 2 | 0 | 插件注册/注销 `NavConfig` Scheme；命名空间归属断言（`eunsio.github.io` 不以 `run.halo` 开头、不以 `.halo.run` 结尾，Console API group 为 `console.api.eunsio.github.io`，主类包名非 `run.halo.*`） |
-| `NavRenderTest` | 16 | 0 | 前台/后台渲染、占位符、页脚链接、拼音搜索键、徽标、favicon 开关；**站内内容分组**渲染与转义、空分组跳过、默认值与 1~50 校验、标题 24 字截断 |
+| `NavRenderTest` | 15 | 0 | 前台渲染、占位符、页脚链接、拼音搜索键、徽标、favicon 开关；**站内内容分组**渲染与转义、空分组跳过、默认值与 1~50 校验、标题 24 字截断 |
 | `RoleTemplateTest` | 2 | 0 | 解析 `extensions/role-template.yaml`：`session`/`export`/`html` 必须且仅授予 `list`，`state` 授予 `list`+`update`，不含 `*`/`create`/`patch`/`delete`；所有 `apiGroups` 以 `console.api.` 开头且不是 Halo 保留命名空间 |
-| **合计** | **20** | **0** | |
+| **合计** | **19** | **0** | |
+
+UI 单元测试：`cd ui && pnpm test:unit`（Node 22 内置测试运行 `tests/nav-utils.test.ts`）共 12 项全部通过，覆盖首字/图标域名推导、URL 与图片校验、搜索引擎逐项校验、站内内容默认值与 1~50 校验、`normalizeSpec` 补齐空 id、`parseFooterLinks` 中文标点截断、`checkImageFile` 图片类型/大小、`parseSiteCount`/`formatTime`、`validateSpec` 各分支与 `syncSpecInPlace` 保留对象引用。
 
 ## 2. 权限分配场景实测（审核意见第 3 条 + 第 4 条）
 
@@ -36,9 +38,9 @@
 | `GET .../export` | **200**，`content-disposition: attachment; filename="nav-site.json"`，内容含 `"groups"` 与 `"siteContent"` |
 | `GET .../html` | **200**，`text/html;charset=UTF-8`，含站内分组 `inner-group`，共 158 张卡片 |
 | `PUT .../state`（合法配置） | **200** |
-| 后台页 `/nav-admin?embed=1` | 标题 `导航后台`；`#catTabs .cat-tab` 11 个；`#groups .item` 10 条（当前「搜索引擎」分类）；**无**「无法读取导航配置」错误卡片；`#siteContentPanel` 存在且 `#scEnabled=true`、`#scPostsMax=12` |
-| 后台界面改配置并保存 | 配置页把「最新文章」分组标题改为「普通用户保存测试」→ 点「保存」→ toast「已保存」→ 刷新 `/nav` 输出 `<h2 ...>普通用户保存测试</h2>`，证明写权限链路可用（测后已还原为「最新文章」） |
-| Console 侧边栏 | 展开「工具」分组后可见「网址导航」菜单项（`/console/nav`） |
+| 后台页 `/console/nav` | 页面标题「网址导航」；三个标签页「站点 150 / 配置 / 预览」；分类胶囊 11 个；当前分类行 `.nav-row` 10 条；底部保存条显示「已保存」；**无**加载失败提示 |
+| 后台界面改配置并保存 | 「配置」标签页把「最新文章」分组标题改为「普通用户保存测试」→ 点底部保存条「保存」→ toast「已保存」→ 刷新 `/nav` 输出 `<h2 ...>普通用户保存测试</h2>`，证明写权限链路可用（测后已还原为「最新文章」） |
+| Console 侧边栏 | 「工具」分组下可见「网址导航」菜单项（`/console/nav`），点击进入原生插件页面 |
 | **越权动词** | `DELETE /state` 403、`POST /state` 403、`PATCH /state` 403、`PUT /session` 403、`DELETE /session` 403、`PUT /export` 403、`DELETE /html` 403、`GET /apis/eunsio.github.io/v1alpha1/navconfigs/default` 403（扩展原生接口未授予该角色，符合最小权限） |
 | `PUT /state` 非法配置（`maxTags=99`） | **400** `{"error":"站内内容分组最多显示条数需在 1~50 之间"}` |
 
@@ -50,14 +52,14 @@
 |---|---|
 | `GET session / state / export / html` | **全部 403**（body：`Access Denied`） |
 | `PUT state` | **403** |
-| `/nav-admin?embed=1` | HTTP 403，页面标题「无权限访问」，正文「当前 Halo 账号没有「网址导航」管理权限，请联系管理员分配相应角色。」 |
+| `/console/nav` | 直接访问该路由由 Halo 前端路由守卫与权限拦截，不渲染导航页面（接口 403）；侧边栏无「网址导航」菜单 |
 | Console 侧边栏 | 无「网址导航」入口（菜单资源受 `plugin:plugin-nav:manage` 权限约束） |
 
 ### 2.4 匿名用户
 
 | 检查项 | 结果 |
 |---|---|
-| `/nav-admin?embed=1` | HTTP 200 提示页，标题「请先登录 Halo 控制台」，正文含「前往 Halo 控制台」链接 |
+| `/console/nav` | 重定向到 Console 登录页（未登录不可进入） |
 | `GET session / state / export / html` | **302**（Halo 重定向到登录页） |
 | `PUT state` | **403** |
 | `/nav` | **200**，标题「网址导航」，158 张卡片（150 外部 + 8 站内），15 个分组 |
@@ -120,7 +122,7 @@ rules:
 |---|---|
 | 上传 `plugin-nav-1.0.0.jar` 安装（Console 插件上传接口） | 200，插件对象创建，字段 `logo/homepage/repo/issues/license/description` 为新版内容 |
 | 启用 | 200；日志 `io.github.eunsio.nav.NavPlugin` 启动，索引前缀 `/registry/eunsio.github.io/navconfigs`；`/nav` 200 |
-| 禁用 | `/nav`、`/nav-admin` 均 404；重新启用后 `/nav` 恢复 200，配置保留 |
+| 禁用 | `/nav` 返回 404，Console 菜单与 `/console/nav` 入口消失；重新启用后 `/nav` 恢复 200，配置保留 |
 | 卸载（删除插件对象） | 插件对象删除，`/nav` 404；客户端重启后插件目录干净，无残留 |
 | 重新安装 + 启用 | 200；自动按 `extensions/nav-config.yaml` 重建 11 分类 150 站点与默认 `siteContent`；`/nav` 200，158 张卡片 |
 
@@ -129,7 +131,7 @@ rules:
 - [x] 不再使用 `run.halo.*` Java 包名与 `*.halo.run` 自定义资源 group；模型 group 为开发者自有 `eunsio.github.io`，Console API group 为 `console.api.eunsio.github.io`。
 - [x] Console 接口鉴权完全交给 Halo RBAC（端点自身只做登录态判断，不绕过权限）；未登录 GET 由 Halo 重定向登录页，PUT 返回 403。
 - [x] 角色模板最小权限：无 `*`、无 `create/patch/delete`，仅 `list` 与 `update`，且 `apiGroups` 限定为本插件 Console 组。
-- [x] `/nav-admin` 页面入口对已登录但无权限用户返回 403 提示页，而非只靠前端隐藏；Console 菜单入口受 `plugin:plugin-nav:manage` 约束。
+- [x] 后台为 Console 原生路由，菜单与路由均受 `plugin:plugin-nav:manage` 权限约束；接口层对未授权用户返回 403，不依赖前端隐藏。
 - [x] 输出转义：`NavRender` 对标题、名称、URL、搜索键均 `esc`/`escAttr`；单测覆盖 `<script>` 注入转义。
 - [x] URL/图片校验：仅允许 `http(s)://` 与 `png/jpeg/webp/gif` 的 `data:image/`；拒绝 `javascript:`、SVG、`data:text/html`；图片上限 300KB。
 - [x] 站内内容链接全部来自 Halo 自身 `status.permalink` 或站内相对路径兜底（`/archives/`、`/pages/`、`/categories/`、`/tags/`），不拼接用户输入 URL。
@@ -150,6 +152,55 @@ rules:
 
 1. 在 Halo 2.27.4 安装并启用 `plugin-nav-1.0.0.jar`，访问 `/nav`，滚动到底部可见 4 个站内内容分组。
 2. 在 Console「用户 → 角色」中新建/分配角色模板「管理网址导航（`plugin-nav-role-manage`）」给一个非超级管理员账号。
-3. 用该账号登录 `/console/` → 左侧「工具 → 网址导航」，页面应正常显示分类与站点列表；切到「配置」标签页应看到「站内内容导航」面板并能保存。
-4. 用未分配角色的普通用户访问 `/nav-admin`，应显示「无权限访问」，直接请求 `/apis/console.api.eunsio.github.io/v1alpha1/state` 应返回 403。
-5. 未登录访问 `/nav-admin` 显示「请先登录 Halo 控制台」，访问 `/nav` 正常。
+3. 用该账号登录 `/console/` → 左侧「工具 → 网址导航」，页面应正常显示分类胶囊与站点列表；切到「配置」标签页应看到「站内内容导航」面板并能保存。
+4. 用未分配角色的普通用户登录 Console，侧边栏无「网址导航」入口，直接请求 `/apis/console.api.eunsio.github.io/v1alpha1/state` 应返回 403。
+5. 未登录访问 `/console/nav` 会被重定向到 Console 登录页，访问 `/nav` 正常。
+
+
+## 7. 后台 UI 重构验证（2026-12-21，第八轮）
+
+后台由 iframe 嵌入的手写单页（`/nav-admin` + `web/admin.html`）重构为 Halo Console 原生插件页面（`ui/` 模块，`definePlugin` 注册 `/console/nav` 路由与「工具」分组菜单）。验证环境同上，`admin` 登录 Chrome 159 Headless，通过 CDP 在真实页面操作；每轮先读取 `GET /apis/console.api.eunsio.github.io/v1alpha1/state` 备份原始配置，测后按备份恢复（最终 `rev=20`，标题「网址导航」、11 分类 / 150 站点）。
+
+### 7.1 构建与单元测试
+
+| 检查项 | 结果 |
+|---|---|
+| `cd ui && pnpm build` | 通过：`main.Cx_dNFcY.js` 3.10 kB、`chunks/NavAdminView.BawJiUUH.js` 53.49 kB、`assets/index.CaFh06pS.css` 17.38 kB；仅提示 `vue provider 3.5.47 vs Halo host 3.5.41 (best-effort)`，非错误 |
+| `cd ui && pnpm test:unit` | 12 项全部通过（纯函数：规范化、校验、页脚链接、图片校验等） |
+| `./gradlew build --offline` | 成功，JAR 内含 `ui/main.*.js`、`ui/chunks/NavAdminView.*.js`、`ui/assets/*.css`、`ui/ui-plugin.json`、`web/nav.html`，**不含** `web/admin.html` |
+
+### 7.2 风格与结构对齐（浏览器实测）
+
+| 检查项 | 结果 |
+|---|---|
+| 菜单入口 | 侧边栏「工具」分组下出现「网址导航」（`group: 'tool'` 并入宿主原生分组），图标为与 Logo 同款的内联 SVG |
+| 页面骨架 | `VPageHeader`（标题「网址导航」+ 右上「打开导航页」按钮，高度 56px、白底、padding 8px 16px）与宿主 `/console/settings` 一致；内容容器 ≥768px 时 `margin: 16px`、`gap: 12px` |
+| 标签页 | `VTabs type="outline"` 三项「站点 150 / 配置 / 预览」，底条 `rgb(243 244 246)`（宿主同款），激活项白底圆角 2px、padding 4px 24px |
+| 卡片/列表 | 全部使用宿主 `VCard`（`--p-0` 卡片体）、`VEntityContainer`（`divide-y` 行分隔）、`VEntity`（hover 浅灰、`entity-start/end` 布局）；主按钮取自宿主 `.btn-primary`，底色 `rgb(76, 203, 160)`（当前主题主色） |
+| 主题变量 | `.nav-page` 使用 `--colors-primary` / `--colors-danger` / `--borderRadius-base`，切主题色时自动跟随 |
+| 表单控件 | 输入框 36px 高 / 文字 14px / 边框 `1px solid rgb(209, 213, 219)` / 圆角 4px（与宿主设置页 FormKit 输入框量测值一致）；列表行内输入框 32px / 13px 紧凑版；修复了宿主 preflight 用 `input[type=text]{border-style:none}` 抹掉插件输入框边框的问题（规则加 `.nav-page` 前缀 + `border-width/style/color` 长写法） |
+| 窄屏（390×844） | 站点页与配置页均无横向溢出（`scrollWidth == innerWidth == 390`），两端截图留档 |
+
+### 7.3 交互路径实测（无控制台 error / warning）
+
+| 路径 | 结果 |
+|---|---|
+| 分类胶囊切换 | 点击「购物生活」→ 列表 15 行、分类名回填「购物生活」；点击无刷新 |
+| 行内编辑 + 保存 | 改站点名为「百度一下」→ 保存条变「有未保存的修改」→ 点「保存」→ toast「已保存」→ `GET /state` 返回 `rev=18`、首项名称已更新 |
+| 编辑模式批量 | 「编辑」→ 全选 10 项 → 「禁用」→ 10 行出现「已禁用」标签 → 退出编辑 → 「放弃修改」→ 回到原值（`rev` 不再增长） |
+| 新增站点 | 点「新增站点」→ 新行聚焦名称输入框（值「新站点」）；删除弹窗出现「确定删除站点「临时测试站点」？」→ 取消后弹窗关闭 |
+| 更多设置手风琴 | 同一时刻仅展开一行；图标地址 / 取图标域名 / 自定义首字 / 徽标底色（44×32 色块）/ 首字颜色字段均正常，上传按钮可点 |
+| 配置页 | 5 张卡片「基本信息 / 网站 Logo / 搜索引擎 / 站内内容导航 / 数据」；站内内容条数输入 `999` 被夹到 `50`；总开关关闭后 4 行变灰（`.nav-sc-rows.is-off`） |
+| 搜索引擎编辑 | 展开后 4 个引擎行，首个带「默认」标签；可上移/下移/删除，校验错误行有红框与提示 |
+| 预览实时同步 | 改标题为「我的导航站」→ 切预览 → iframe 标题同步；不切 Tab 再改为「我的导航站2」→ iframe 立即同步（修复了 `postMessage` 传 Vue 响应式代理导致 `DataCloneError` 的问题，改为传纯对象且只发 `title/footer/logo/showClock`） |
+| 导出 | 导出 JSON 下载 `nav-site.json`、导出 HTML 下载 `index.html`，toast 提示正确 |
+| 409 冲突 | 另一会话推进 `rev` 后保存 → 弹窗「配置已更新…是否重新加载最新配置？」→ 点「重新加载」→ 页面回到最新配置，保存条显示「已保存」 |
+| 离开保护 | dirty 时点侧栏「文章」→ 弹窗「放弃未保存的修改？」；「留在本页」停留在 `/console/nav`；`Ctrl+S` 触发保存并清 dirty |
+| 分类批量 | 「编辑」分类 → 胶囊变复选框 → 全选 11 个（`indeterminate` 状态正常）→ 禁用 2 个 toast「已禁用 2 个分类，保存后生效」→ 删除弹窗「确定删除选中的 1 个分类及其中的 15 个站点？」→ 取消；「新建分类」新增第 12 个并聚焦分类名 |
+| 复制/移动弹窗 | 选 2 个站点 → 「复制」→ 弹窗列出 11 个分类、默认选中当前分类 → 选「购物生活」确认 → toast「已复制 2 个站点到「购物生活」」→ 该分类由 15 行变 17 行、末尾为「百度 副本」「必应 副本」 |
+| 排序 | 上下移按钮生效；HTML5 拖拽（`DragEvent` + `DataTransfer`）同分类拖到首行前 → `Google` 移到第 1 位、行带 `nav-drop-before` 高亮；拖到分类末尾生效；拖拽手柄 `draggable="true"` |
+| 分类恢复 | 每次测试后「放弃修改」或按备份恢复，最终 `rev=20`、11 分类 / 150 站点、首项「百度」 |
+
+### 7.4 截图
+
+`docs/screenshots/03-console-admin.png`（站点标签页）、`04-admin-config.png`（配置标签页「站内内容导航」与数据导出）已替换为新后台实拍，`deploy/store-assets/` 同步。

@@ -167,21 +167,6 @@ class NavRenderTest {
     }
 
     @Test
-    void renderAdminInjectsBootConfigAndFooter() {
-        NavConfig.Spec spec = NavValidator.defaultSpec();
-        spec.getSettings().setFooter("Copyright example.com");
-        String html = render.renderAdmin(spec);
-        assertFalse(html.contains("__NAV_"), "仍有未替换的占位符");
-        assertFalse(html.contains("<!--NAV_BOOT-->"));
-        assertFalse(html.contains("<!--SITE_FOOTER-->"));
-        assertTrue(html.contains("window.NAV_API_BASE = '" + NavRender.CONSOLE_API_BASE + "';"));
-        assertTrue(html.contains("window.NAV_PUBLIC_URL = '/nav';"));
-        assertTrue(html.contains("<a href=\"https://example.com\">example.com</a>"));
-        assertTrue(html.contains("data:image/png;base64,"));
-        assertTrue(html.contains("<style id=\"site-theme\">"));
-    }
-
-    @Test
     void validatorNormalizesAndRejectsInvalidData() {
         NavConfig.Spec spec = NavValidator.defaultSpec();
         NavConfig.Item item = spec.getGroups().get(0).getItems().get(0);

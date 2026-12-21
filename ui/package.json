@@ -4,12 +4,14 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch --mode=development",
-    "test:unit": "node -e \"console.log('no UI unit tests')\""
+    "test:unit": "node --test tests/*.test.ts"
   },
   "dependencies": {
+    "@halo-dev/api-client": "2.27.0",
     "@halo-dev/components": "^2.27.0",
     "@halo-dev/ui-shared": "^2.27.0",
-    "vue": "^3.5.40"
+    "vue": "^3.5.40",
+    "vue-router": "~5.1.0"
   },
   "devDependencies": {
     "@halo-dev/ui-plugin-bundler-kit": "^2.27.0",

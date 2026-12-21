@@ -1,0 +1,23 @@
+/** 插件内置线性图标名，与 components/NavIcon.vue 中的路径表一一对应。 */
+export type NavIconName =
+  | "grip"
+  | "up"
+  | "down"
+  | "trash"
+  | "tune"
+  | "plus"
+  | "folderPlus"
+  | "edit"
+  | "check"
+  | "copy"
+  | "move"
+  | "upload"
+  | "download"
+  | "external"
+  | "refresh"
+  | "save"
+  | "close"
+  | "alert"
+  | "info"
+  | "image"
+  | "database";

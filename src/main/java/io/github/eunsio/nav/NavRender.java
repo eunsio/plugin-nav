@@ -29,7 +29,6 @@ public class NavRender {
 
     public static final String CONSOLE_API_BASE = "/apis/" + NavConsoleEndpoint.GROUP + "/" + NavConsoleEndpoint.VERSION;
     public static final String PUBLIC_PATH = "/nav";
-    public static final String ADMIN_PATH = "/nav-admin";
     /** 内置 Logo 的可访问路径（由插件路由提供，避免依赖站点根路径的 /logo.png）。 */
     public static final String LOGO_PATH = "/nav/logo.png";
     /** 可选的第三方 favicon 服务地址，仅在 settings.faviconEnabled 开启时使用。 */
@@ -44,7 +43,6 @@ public class NavRender {
     static final String DEFAULT_BG_BOTTOM_DARK = "#0d1016";
 
     private static final String TEMPLATE_NAV = readText("web/nav.html");
-    private static final String TEMPLATE_ADMIN = readText("web/admin.html");
     private static final byte[] LOGO_PNG = readBytes("logo.png");
     private static final String DEFAULT_LOGO_DATA =
         "data:image/png;base64," + Base64.getEncoder().encodeToString(LOGO_PNG);
@@ -273,49 +271,6 @@ public class NavRender {
             b.append("  </section>\n");
         }
         return b.toString().stripTrailing();
-    }
-
-    // ------------------------------------------------------------------
-    // 后台页面
-    // ------------------------------------------------------------------
-
-    public String renderAdmin(NavConfig.Spec spec) {
-        NavConfig.Settings settings = spec.getSettings();
-        String logo = resolvedLogo(settings);
-        String footer = footerHtml(settings.getFooter());
-        String style = "<style id=\"site-theme\">" + adminThemeCSS() + "</style>";
-        String boot = adminBootScript();
-
-        String html = TEMPLATE_ADMIN;
-        html = html.replace("__NAV_LOGO__", escAttr(logo));
-        html = html.replace("<!--ADMIN_FOOTER-->", footer);
-        html = html.replace("<!--NAV_BOOT-->", boot);
-        html = html.replace("</head>", style + "\n</head>");
-        return html;
-    }
-
-    private String adminBootScript() {
-        return "<script>\n"
-            + "window.NAV_API_BASE = '" + CONSOLE_API_BASE + "';\n"
-            + "window.NAV_PUBLIC_URL = '" + PUBLIC_PATH + "';\n"
-            + "window.NAV_LOGO_URL = (document.querySelector('link[rel=\"icon\"]') || {}).href || '';\n"
-            + "(function(){\n"
-            + "  var orig = window.fetch.bind(window);\n"
-            + "  window.fetch = function(input, init){\n"
-            + "    if (typeof input === 'string' && input.indexOf('/api/') === 0){\n"
-            + "      input = window.NAV_API_BASE + input.slice(4);\n"
-            + "    }\n"
-            + "    return orig(input, init);\n"
-            + "  };\n"
-            + "})();\n"
-            + "</script>";
-    }
-
-    private String adminThemeCSS() {
-        return ":root{--accent:" + DEFAULT_ACCENT + ";--accent-soft:color-mix(in srgb, " + DEFAULT_ACCENT + " 10%, transparent);}"
-            + "body{background-color:" + DEFAULT_BG_TOP + ";"
-            + "background-image:radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, " + DEFAULT_ACCENT + " 15%, transparent), transparent 62%),"
-            + "linear-gradient(170deg, " + DEFAULT_BG_TOP + " 0%, " + DEFAULT_BG_BOTTOM + " 100%);}";
     }
 
     // ------------------------------------------------------------------

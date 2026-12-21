@@ -6,7 +6,7 @@
 Halo 2.27+ 网址导航插件：把常用网址导航站搬进 Halo，站点、分类、搜索引擎与外观配置保存在 Halo 自定义模型中，并自动把**当前站点已发布的文章、独立页面、分类与标签**聚合为导航分组——让导航页同时成为站内内容入口，而不是一份与站点内容割裂的外链清单。
 
 - 前台导航页：`/nav`（公开访问）
-- 后台管理：Console 左侧菜单 **工具 → 网址导航**（内嵌管理单页，路径 `/nav-admin`）
+- 后台管理：Console 左侧菜单 **工具 → 网址导航**（Halo 原生插件页面，路径 `/console/nav`，复用 Console 的组件、配色与主题变量）
 - 数据存储：Halo 自定义模型 `eunsio.github.io/v1alpha1 NavConfig` 的 `default` 对象
 - 首次启用时自动创建一份中性预置配置（11 个分类、150 个常用站点、4 个搜索引擎），可在后台任意修改
 - **站内内容导航**（默认开启）：自动读取本站已发布且公开的 Post / SinglePage / Category / Tag，按「最新文章」「独立页面」「内容分类」「内容标签」分组追加到 `/nav` 末尾，卡片直接指向站内永久链接；后台「配置 → 站内内容导航」可逐类开关、改分组标题、限制每类条数
@@ -39,20 +39,20 @@ cd plugin-nav
 
 ![前台站内内容分组](docs/screenshots/02-front-site-content.png?v=20261221)
 
-Console 内嵌后台（菜单「工具 → 网址导航」）：
+Console 原生后台（菜单「工具 → 网址导航」），三个标签页「站点 / 配置 / 预览」：
 
-![Console 后台](docs/screenshots/03-console-admin.png?v=20261221)
+![Console 后台](docs/screenshots/03-console-admin.png?v=20261221b)
 
-后台「配置」页的「站内内容导航」面板（逐类开关、分组标题、最多显示条数）：
+「配置」标签页（基本信息、网站 Logo、搜索引擎、站内内容导航、数据导出）：
 
-![后台配置页](docs/screenshots/04-admin-config.png?v=20261221)
+![后台配置页](docs/screenshots/04-admin-config.png?v=20261221b)
 
 ## 安装到 Halo
 
 1. 在 [Releases](https://github.com/eunsio/plugin-nav/releases) 下载最新 `plugin-nav-1.0.0.jar`，在 Halo 2.27+ 的 Console →「插件」→ 上传安装并启用。
 2. 启用后访问：
    - 前台：`http://<你的站点>/nav`
-   - 后台：Console 左侧菜单「工具 → 网址导航」；直接打开 `http://<你的站点>/nav-admin` 也可以（需已登录 Halo）。
+   - 后台：Console 左侧菜单「工具 → 网址导航」；也可以登录 Console 后直接打开 `http://<你的站点>/console/nav`。
 3. 首次启用会由 Halo 创建预置 `NavConfig/default`（带 `halo.run/do-not-overwrite: "true"` 标签，插件重启/升级不会覆盖你在后台改过的配置）。
 
 > 如果 Console 左侧菜单里没看到「工具 → 网址导航」，把侧边栏向下滚动即可（它排在「系统」分组下面）。
@@ -61,11 +61,14 @@ Console 内嵌后台（菜单「工具 → 网址导航」）：
 
 | 能力 | 说明 |
 |---|---|
-| 数据存储 | Halo 自定义模型 `NavConfig`（`eunsio.github.io/v1alpha1`），单个 `default` 对象 |
+| 数据存储 | Halo 自定义模型 `NavConfig`（`eunsio.github.io/v1alpha1`），单个 `default` 对象；可导出 JSON / 静态 HTML |
 | 站内内容导航 | 自动聚合本站已发布且公开的文章、独立页面、分类、标签为 `/nav` 末尾的导航分组；逐类开关、分组标题（≤20 字）、每类最多条数（1~50）均可配置，卡片指向站内永久链接，与站内内容同步变化 |
-| 登录与权限 | 复用 Halo 账号与角色模板 `plugin-nav-role-manage`（读取类接口 `list`、保存接口 `update`），不引入独立口令与会话 |
+| 登录与权限 | 复用 Halo 账号与角色模板 `plugin-nav-role-manage`（读取类接口 `list`、保存接口 `update`），不引入独立口令与会话；菜单与路由受 `plugin:plugin-nav:manage` 权限控制 |
 | 前台渲染 | 由 Halo 实时渲染 `/nav`，保存即生效，无需发布静态页；也可「导出 HTML」下载当前页面 |
-| 后台入口 | Console 菜单「工具 → 网址导航」（iframe 内嵌 `/nav-admin`），支持分类/站点/搜索引擎/Logo/页脚/页脚链接/数据导入导出 |
+| 后台入口 | Console 原生插件页面（菜单「工具 → 网址导航」），风格与 Halo Console 一致：`VPageHeader` + outline `VTabs`（站点 / 配置 / 预览）+ `VCard` + `VEntity` 列表 + `VModal` / `VEmpty` / `VSwitch`，颜色、圆角跟随 Halo 主题变量 |
+| 站点管理 | 分类胶囊切换 + 单分类聚焦列表，行内直接改名称/链接；「编辑」进入批量模式（勾选后复制、移动、禁用、启用、删除）；按住左侧圆点可拖拽排序或拖到其它分类；「更多设置」手风琴配置图标地址/上传图片/首字/底色 |
+| 实时预览 | 「预览」标签页用 iframe 加载 `/nav`，标题、页脚、Logo、时钟开关修改后通过 `postMessage` 实时同步，不必先保存 |
+| 保存与离开保护 | 底部常驻保存条显示未保存状态与最后保存时间，支持 `Ctrl/Cmd+S` 保存、放弃修改、409 冲突重新加载、离开页面前确认 |
 | 搜索 | 多搜索引擎切换；站点支持名称、拼音全拼与首字母搜索（如 `xxt` → 学习通） |
 | 外观 | 分组面板 + 等宽网格布局（桌面 5 列，按宽度收敛为 4/3/2 列）、深浅色与多套配色（本机 `localStorage['nav-device-theme']` 记忆）、时钟开关、网站 Logo |
 | 图标 | 站点首字徽标（默认统一风格）或自定义图标地址 / 本地图片；可选开启第三方 favicon.im 自动取图标（默认关闭） |
@@ -93,8 +96,8 @@ Console 内嵌后台（菜单「工具 → 网址导航」）：
 ### 与其他配置/实现层面的取舍
 
 - **数据模型**：配置保存在 Halo 自定义模型 `eunsio.github.io/v1alpha1 NavConfig`（单个 `default` 对象）中，可直接在 Console 里查看/编辑/导出，不依赖额外的外部存储或主题模板；升级、备份都跟随 Halo 自身的扩展机制。命名空间 `eunsio.github.io` 为开发者自有域名形态，不使用 `run.halo.*` 等 Halo 平台命名空间，也不使用 `*.halo.run`。
-- **前后台一体**：前台 `/nav` 由 Halo 实时渲染，改完即生效，不使用独立静态构建；后台是 Console 左侧菜单内的管理页，复用 Halo 账号鉴权，不引入第二套口令与会话。
-- **权限模型**：角色模板 `plugin-nav-role-manage` 按最小权限拆分——`session` / `export` / `html` 只授予 `list`（Halo 会把无资源名的 GET 按 `list` 鉴权），`state` 授予 `list` + `update`，不含通配符；`/nav-admin` 页面对无权限用户显示「无权限访问」。
+- **前后台一体**：前台 `/nav` 由 Halo 实时渲染，改完即生效，不使用独立静态构建；后台是 Console 内的原生 Vue 插件页面（`ui/` 模块，由 `@halo-dev/ui-plugin-bundler-kit` 打成 `main.js` + 懒加载分包），复用 Halo 的账号权限、组件库与主题变量，不引入第二套口令与会话，也不再用 iframe 套壳。
+- **权限模型**：角色模板 `plugin-nav-role-manage` 按最小权限拆分——`session` / `export` / `html` 只授予 `list`（Halo 会把无资源名的 GET 按 `list` 鉴权），`state` 授予 `list` + `update`，不含通配符；后台页面是 Console 内部路由，菜单项与路由均由 Halo 按 `plugin:plugin-nav:manage` 权限决定可见性，未授权用户既看不到菜单也打不开页面。
 - **轻量**：除可选的中文拼音搜索库 pinyin4j 外无额外服务端依赖，不需要外部数据库、Redis 或第三方统计。
 
 ## 接口
@@ -117,14 +120,15 @@ Group：`console.api.eunsio.github.io/v1alpha1`，前缀 `/apis/console.api.euns
 - `state`：`verbs: ["list", "update"]`——读取是 `GET /state`（`list`），保存是 `PUT /state`（`update`）；
 - 不授予 `create` / `patch` / `delete` / `*`；`apiGroups` 仅限 `console.api.eunsio.github.io`。
 
-已用非超级管理员账号实测（详见 `docs/MANUAL-TEST.md`）：仅分配 `plugin-nav-role-manage` 的用户登录 Console 后能看到「工具 → 网址导航」并正常读写配置；未分配角色的普通用户调用上述接口均为 403，`/nav-admin` 显示「无权限访问」；未登录访问 `/nav-admin` 显示「请先登录 Halo 控制台」。登录、改密、退出统一使用 Halo 账号，本插件不提供独立口令入口。
+已用非超级管理员账号实测（详见 `docs/MANUAL-TEST.md`）：仅分配 `plugin-nav-role-manage` 的用户登录 Console 后能看到「工具 → 网址导航」并正常读写配置；未分配角色的普通用户调用上述接口均为 403，侧边栏也没有「网址导航」入口。登录、改密、退出统一使用 Halo 账号，本插件不提供独立口令入口。
 
 ### 页面路由
 
 | 路径 | 说明 |
 |---|---|
 | `GET /nav`、`GET /nav/` | 前台导航页（公开，`Cache-Control: no-store`） |
-| `GET /nav-admin` | 管理页面（需要已登录且具备管理权限的 Halo 用户） |
+| `GET /nav/logo.png` | 内置 Logo（供页面图标与默认 Logo 使用） |
+| `/console/nav` | 后台管理页面（Halo Console 内部路由，由 `ui/` 模块注册；需要登录且具备 `plugin:plugin-nav:manage` 权限） |
 
 ## 数据模型
 
@@ -166,15 +170,22 @@ plugin-nav/
 │   ├── NavValidator.java        # 校验与规范化、默认配置（含 siteContent 规范化与 1~50 校验）
 │   ├── NavRender.java           # 前台/后台 HTML 渲染、页脚链接、徽标、拼音搜索键、站内分组
 │   ├── NavConsoleEndpoint.java  # Console API（CustomEndpoint，console.api.eunsio.github.io）
-│   └── NavPageRouter.java       # /nav、/nav-admin 路由与登录/权限校验
+│   └── NavPageRouter.java       # /nav、/nav/logo.png 前台路由
 ├── src/main/resources/
 │   ├── plugin.yaml
 │   ├── logo.png
 │   ├── extensions/nav-config.yaml     # 预置分类与站点
 │   ├── extensions/role-template.yaml  # 角色模板 plugin-nav-role-manage
-│   └── web/nav.html / admin.html      # 前台/后台页面模板（占位符 + Halo 适配）
+│   └── web/nav.html                   # 前台导航页模板（占位符 + Halo 适配）
 ├── src/test/java/io/github/eunsio/nav/ # 单元测试（NavRenderTest / NavPluginTest / RoleTemplateTest）
-└── ui/                                # Console UI（Vue，菜单页面内嵌 /nav-admin）
+└── ui/                                # Console 原生插件页面（Vue 3 + @halo-dev/components）
+    ├── src/index.ts                   # definePlugin：注册 /nav 路由与「工具 → 网址导航」菜单
+    ├── src/views/NavAdminView.vue     # 页面骨架：VPageHeader + 三个标签页 + 保存条 + 离开保护
+    ├── src/components/                # SitesTab / SettingsTab / PreviewTab 与表单原子组件
+    ├── src/styles/console.css         # 复用 Console 组件类，颜色圆角取宿主 CSS 变量
+    ├── src/api/nav.ts                 # Console API 封装（state / export / html）
+    ├── src/utils/nav.ts               # 规范化、校验、搜索键等纯函数
+    └── tests/                         # Node 内置测试（node --test）
 ```
 
 ## 隐私说明
@@ -200,7 +211,7 @@ plugin-nav/
 
 ## 卸载与数据清理
 
-- **禁用插件**（Console → 插件 → 停用）：`/nav`、`/nav-admin` 与 Console API 停止服务，`NavConfig/default` 保留不动；重新启用后数据仍在。
+- **禁用插件**（Console → 插件 → 停用）：`/nav`、Console 后台页面与 Console API 停止服务，`NavConfig/default` 保留不动；重新启用后数据仍在。
 - **卸载插件**（Console → 插件 → 卸载）：Halo 只移除插件 JAR，**不会自动删除自定义模型 `NavConfig/default`**，重新安装后可继续使用原数据。
 - 如彻底不想保留数据，卸载前后均可手动删除：Console → 插件 → 本插件 → 「自定义模型 / NavConfig」中删除 `default` 对象；或用 `kubectl`/API 删除 `navconfigs.eunsio.github.io` 下的 `default`。删除后再次启用会按预置 `extensions/nav-config.yaml` 重新创建一份。
 - 迁移或备份：后台「配置 → 数据 → 导出 JSON」，或直接查看 `NavConfig/default` 的 `spec`。
@@ -217,7 +228,7 @@ plugin-nav/
 - 插件版本：`1.0.0`（`plugin.yaml` `spec.version` 与 JAR 文件名一致）
 - 制品：`build/libs/plugin-nav-1.0.0.jar`
 - 测试过的 Halo 版本：2.27.4（H2，Windows 本地，deployment 模式）
-- 单元测试：`./gradlew test` — NavRenderTest 16 项 + NavPluginTest 2 项 + RoleTemplateTest 2 项，共 20 项全部通过
+- 单元测试：`./gradlew test` — Java：`NavRenderTest` 15 项 + `NavPluginTest` 2 项 + `RoleTemplateTest` 2 项（共 19 项）；UI：`pnpm test:unit`（Node 内置测试，utils 纯函数 12 项）
 - 干净安装：通过（上传 JAR → 启用 → 预置配置创建 → `/nav` 200）
 - 升级：无上一正式版（首版）
 - 禁用 / 重新启用：通过（`/nav` 恢复 200，`NavConfig/default` 数据保留）
@@ -227,6 +238,11 @@ plugin-nav/
 - 布局调整（2026-12-19 晚）：前台 `/nav` 改为分组面板 + 等宽网格（桌面 5 列，递减 4/3/2 列），分组标题右侧带站点数量；每个分组的站点数按 5 列对齐，分类顺序按使用频率重排
 - Logo 更新（2026-12-19 晚）：内置 `logo.png` 换为 512×512 透明底新标识（网页头图、后台、页面 favicon 同步生效），上架资料 `deploy/store-assets/logo.png` 同步提供
 - 图标与预览修复（2026-12-20）：内置 Logo 改由插件路由 `/nav/logo.png` 提供（不再依赖站点根路径，后台「预览」标签页 Logo 正常显示）；Console 侧边栏「工具 → 网址导航」菜单图标由通用图标改为新 Logo 同款（云朵 + 纸飞机，内联 SVG，随主题色自适应）
+- 后台 UI 重构（2026-12-21，第八轮）：后台从 iframe 嵌入的手写单页（`/nav-admin` + `web/admin.html`）重构为 **Halo Console 原生插件页面**（`ui/` 模块，`definePlugin` 注册路由与「工具」分组菜单，菜单图标为与 Logo 同款的内联 SVG）：
+  - 页面骨架改用宿主组件 `VPageHeader` / `VTabs`(outline) / `VCard` / `VEntityContainer`+`VEntity` / `VModal` / `VEmpty` / `VSwitch` / `VButton` / `Dialog` / `Toast`，样式取宿主 `--colors-primary` 等 CSS 变量，跟随 Halo 主题色与浅/深色；
+  - 差异化布局：三个标签页「站点 / 配置 / 预览」；站点页为**分类胶囊 + 单分类聚焦列表**，行内改名称与链接，「编辑」进入批量模式（复制/移动/禁用/启用/删除），圆点手柄跨分类拖拽，「更多设置」手风琴配图标上传/域名/首字/颜色；底部常驻保存条（`Ctrl/Cmd+S`、放弃修改、409 冲突重新加载、`beforeunload` 与路由离开确认）；配置页为「基本信息 / 网站 Logo / 搜索引擎（标签开关 + 编辑列表，带逐项校验）/ 站内内容导航 / 数据导出」；预览页 iframe 加载 `/nav` 并用 `postMessage` 实时同步标题、页脚、Logo 与时钟；
+  - 删除服务端 `/nav-admin` 路由与 `web/admin.html`，后台读写全部走 `console.api.eunsio.github.io` 并交给 Halo RBAC 鉴权；
+  - 修复宿主 preflight 覆盖输入框边框的问题（自定义控件规则加 `.nav-page` 前缀并使用 `border-width/style/color` 长写法）。
 - 审核整改（2026-12-20，第七轮）：
   - Java 包名 `run.halo.nav` → `io.github.eunsio.nav`，Gradle group 同步；自定义模型 group `nav.halo.run` → `eunsio.github.io`，Console API group `console.api.nav.halo.run` → `console.api.eunsio.github.io`，扩展 YAML、路由、测试、文档全部同步；
   - 角色模板 `plugin-nav-role-manage` 修正为 `session`/`export`/`html` → `list`，`state` → `list` + `update`；新增 `RoleTemplateTest` 守护；
@@ -237,4 +253,4 @@ plugin-nav/
 
 - 目标 Halo：`>=2.27.0`（`run.halo.tools.platform:plugin:2.27.4`，Java 21）；本地在 Halo 2.27.4 + H2 上实测通过。
 - 首次启用时创建的预置分类/站点（11 个分类、150 个站点）只是示例数据，首次初始化后即可在后台删除或替换，不影响安装与卸载。
-- 本地验证覆盖：插件安装启用、预置数据导入、`/nav`、`/nav-admin`、Console 菜单内嵌页面、`/state` 保存/乐观锁 409/校验 400、导出 JSON/HTML、重启后配置保留。
+- 本地验证覆盖：插件安装启用、预置数据导入、`/nav`、Console 原生后台页面（三个标签页、分类/站点增删改、批量复制/移动/禁用/删除、拖拽排序、配置文件上传与校验、实时预览、导出 JSON/HTML、409 冲突、离开保护、`Ctrl+S`）、`/state` 保存/乐观锁 409/校验 400、重启后配置保留。
