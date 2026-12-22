@@ -222,6 +222,27 @@ class NavRenderTest {
         assertTrue(html.contains("data-search=\"halo 入门指南"));
         // 外部站点分组仍然保留
         assertTrue(html.contains("href=\"https://github.com\""));
+
+        // 常规导航与站内导航分成两个面板，顶部模式切换控件在存在站内内容时显示
+        int webAt = html.indexOf("<div class=\"mode-panel\" id=\"webPanel\"");
+        int siteAt = html.indexOf("<div class=\"mode-panel\" id=\"sitePanel\"");
+        assertTrue(webAt > 0 && siteAt > webAt, "两个模式面板需按常规、站内顺序输出");
+        assertTrue(html.contains("<section class=\"inner-group\">"));
+        assertTrue(html.substring(webAt, siteAt).contains("href=\"https://github.com\""), "外部站点应在常规导航面板");
+        assertTrue(html.indexOf("href=\"/archives/hello\"") > siteAt, "站内内容应在站内导航面板");
+        assertTrue(html.contains("<div class=\"modes\" id=\"modes\">"), "有站内内容时显示模式切换");
+        assertFalse(html.contains("<div class=\"modes\" id=\"modes\" hidden>"));
+        assertTrue(html.contains("aria-selected=\"true\" aria-controls=\"webPanel\""), "默认选中常规导航");
+        assertTrue(html.contains("data-mode=\"site\" hidden"), "站内面板默认隐藏");
+    }
+
+    @Test
+    void renderPageHidesModeSwitchWhenNoSiteContent() {
+        NavConfig.Spec spec = NavValidator.defaultSpec();
+        String html = render.renderPage(spec);
+        assertTrue(html.contains("<div class=\"modes\" id=\"modes\" hidden>"), "无站内内容时隐藏模式切换");
+        assertTrue(html.contains("<div class=\"mode-panel\" id=\"sitePanel\" role=\"tabpanel\" aria-labelledby=\"modeSite\" data-mode=\"site\" hidden>"));
+        assertTrue(html.contains("href=\"https://github.com\""));
     }
 
     @Test

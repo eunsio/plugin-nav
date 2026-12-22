@@ -73,11 +73,17 @@ public class NavRender {
         return renderPage(spec, List.of());
     }
 
-    /** 渲染前台导航页：除手工维护的外部站点分组外，附加由 Halo 站内内容聚合出的分组。 */
+    /**
+     * 渲染前台导航页：手工维护的常规站点分组与 Halo 站内内容聚合出的分组分别输出到两个面板，
+     * 由页面顶部的模式切换控件（常规导航 / 站内导航）控制显示哪一个；没有站内内容时隐藏切换控件。
+     */
     public String renderPage(NavConfig.Spec spec, List<NavSiteContentService.GroupView> siteGroups) {
         NavConfig.Settings settings = spec.getSettings();
         boolean favicon = settings.isFaviconEnabled();
         List<EngineView> engines = enabledEngines(spec, favicon);
+
+        String webHtml = groupsHtml(spec, favicon);
+        String siteHtml = siteGroupsHtml(siteGroups == null ? List.of() : siteGroups);
 
         Map<String, String> vars = new HashMap<>();
         vars.put("__NAV_TITLE__", esc(settings.getTitle()));
@@ -88,20 +94,11 @@ public class NavRender {
         vars.put("__NAV_CLOCK_HIDDEN__", settings.isShowClock() ? "" : " hidden");
         vars.put("__NAV_FIRST_ENGINE_LABEL__", esc(engines.get(0).label));
         vars.put("__NAV_ENGINE_OPTIONS__", engineOptionsHtml(engines));
-        vars.put("__NAV_GROUPS__", joinGroups(groupsHtml(spec, favicon),
-            siteGroupsHtml(siteGroups == null ? List.of() : siteGroups)));
+        vars.put("__NAV_WEB_GROUPS__", webHtml);
+        vars.put("__NAV_SITE_GROUPS__", siteHtml);
+        vars.put("__NAV_MODES_HIDDEN__", siteHtml.isEmpty() ? " hidden" : "");
         vars.put("__NAV_FOOTER__", footerHtml(settings.getFooter()));
         return fill(TEMPLATE_NAV, vars);
-    }
-
-    private static String joinGroups(String external, String internal) {
-        if (internal.isEmpty()) {
-            return external;
-        }
-        if (external.isEmpty()) {
-            return internal;
-        }
-        return external + "\n" + internal;
     }
 
     /** 站内内容分组：链接指向本站文章/页面/分类/标签，卡片带 inner 标记与首字徽标。 */

@@ -557,7 +557,7 @@ watch(
         <div class="nav-switch-text">
           <span class="nav-switch-title">把本站已发布的文章、页面、分类与标签聚合为导航分组</span>
           <span class="nav-hint">
-            只读取本站已发布且公开的内容，自动出现在前台导航页的末尾；无需手动维护链接，新增文章或新建分类后刷新导航页即可看到。
+            只读取本站已发布且公开的内容，显示在前台导航页的「站内导航」模式中：访客可在页面顶部切换「常规导航 / 站内导航」，无需手动维护链接，新增文章或新建分类后刷新导航页即可看到。
           </span>
         </div>
         <VSwitch v-model="scEnabled" aria-label="启用站内内容导航" />

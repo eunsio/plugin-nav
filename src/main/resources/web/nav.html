@@ -281,12 +281,64 @@
   [data-theme="light"] .i-sun{display:none}
   [data-theme="dark"] .i-moon{display:none}
 
+  /* 导航模式切换：常规导航（外部站点）与站内导航（本站内容）分开显示，由访客自行切换 */
+  .modes{
+    max-width:1120px;
+    margin:0 auto;
+    padding:0 32px;
+    display:flex;
+    justify-content:center;
+  }
+  .modes[hidden]{display:none}
+  .mode-switch{
+    display:inline-flex;
+    align-items:center;
+    gap:2px;
+    padding:3px;
+    border:1px solid var(--line);
+    border-radius:13px;
+    background:var(--surface);
+    box-shadow:var(--panel-shadow);
+    transition:background-color .3s ease, border-color .3s ease;
+  }
+  .mode-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    height:32px;
+    padding:0 18px;
+    border:0;
+    border-radius:10px;
+    background:transparent;
+    color:var(--muted);
+    font:inherit;
+    font-size:13.5px;
+    font-weight:500;
+    letter-spacing:.02em;
+    white-space:nowrap;
+    cursor:pointer;
+    transition:background .18s ease, color .18s ease, box-shadow .18s ease;
+  }
+  .mode-btn svg{width:14px;height:14px;flex:none}
+  @media (hover:hover) and (pointer:fine){
+    .mode-btn:hover{color:var(--text);background:color-mix(in srgb, var(--text) 4.5%, transparent)}
+  }
+  .mode-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .mode-btn[aria-selected="true"]{
+    background:var(--accent);
+    color:#fff;
+    font-weight:600;
+    box-shadow:0 4px 12px -6px color-mix(in srgb, var(--accent) 65%, transparent);
+  }
+  .mode-panel[hidden]{display:none}
+
   main{
     flex:1;
     width:100%;
     max-width:1120px;
     margin:0 auto;
-    padding:20px 32px 48px;
+    padding:18px 32px 48px;
   }
   /* 每个分组是一块独立面板：左上角分组名 + 站点数量，下面是等宽网格 */
   section{
@@ -565,6 +617,8 @@
     .clock .time{font-size:30px}
     .clock .date{margin-top:4px;font-size:11.5px;letter-spacing:.03em}
     .bar{padding:14px 18px 14px}
+    .modes{padding:0 18px}
+    .mode-btn{height:30px;padding:0 14px;font-size:13px}
     main{padding:14px 18px 44px}
     section{margin-bottom:12px;padding:13px 14px 15px;border-radius:16px}
     .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -645,10 +699,34 @@
       <input id="q" type="text" placeholder="搜索网页 / 本站" autocomplete="off" spellcheck="false" aria-label="搜索">
     </form>
   </div>
+
+  <div class="modes" id="modes"__NAV_MODES_HIDDEN__>
+    <div class="mode-switch" role="tablist" aria-label="导航模式">
+      <button class="mode-btn" id="modeWeb" type="button" role="tab" aria-selected="true" aria-controls="webPanel" data-mode="web">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9Z"></path>
+        </svg>
+        <span>常规导航</span>
+      </button>
+      <button class="mode-btn" id="modeSite" type="button" role="tab" aria-selected="false" aria-controls="sitePanel" data-mode="site">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"></path>
+          <path d="M7.5 9h9M7.5 12.5h9M7.5 16h5"></path>
+        </svg>
+        <span>站内导航</span>
+      </button>
+    </div>
+  </div>
 </header>
 
 <main id="app">
-  __NAV_GROUPS__
+  <div class="mode-panel" id="webPanel" role="tabpanel" aria-labelledby="modeWeb" data-mode="web">
+__NAV_WEB_GROUPS__
+  </div>
+  <div class="mode-panel" id="sitePanel" role="tabpanel" aria-labelledby="modeSite" data-mode="site" hidden>
+__NAV_SITE_GROUPS__
+  </div>
   <div class="empty" id="empty" hidden>没有找到相关站点</div>
 </main>
 
@@ -884,6 +962,7 @@ function applyLiveBrand(s){
     const clock = document.getElementById('clock');
     if (clock) clock.hidden = !s.showClock;
   }
+  if (typeof s.showModes === 'boolean') setModesVisible(s.showModes);
 }
 
 /* 后台实时预览：同步标题、Logo、页脚与时钟开关；配色由 iframe 自己读取本机偏好（与后台背景一致） */
@@ -1008,27 +1087,99 @@ if (clockTime && clockDate){
   setInterval(tick, 1000);
 }
 
-/* ---------- 搜索：先过滤本站，回车走搜索引擎 ---------- */
+/* ---------- 搜索：先过滤当前模式的导航，回车走搜索引擎 ---------- */
 const input = document.getElementById('q');
 const emptyTip = document.getElementById('empty');
-const sections = [...document.querySelectorAll('section')];
 
 function filter(){
   const q = input.value.trim().toLowerCase();
+  const scope = navMode === 'site' ? sitePanel : webPanel;
   let total = 0;
-  sections.forEach(sec => {
-    let shown = 0;
-    sec.querySelectorAll('.card').forEach(card => {
-      const hit = !q || (card.dataset.search || '').includes(q);
-      card.hidden = !hit;
-      if (hit) shown++;
+  if (scope){
+    scope.querySelectorAll('section').forEach(sec => {
+      let shown = 0;
+      sec.querySelectorAll('.card').forEach(card => {
+        const hit = !q || (card.dataset.search || '').includes(q);
+        card.hidden = !hit;
+        if (hit) shown++;
+      });
+      sec.hidden = shown === 0;
+      total += shown;
     });
-    sec.hidden = shown === 0;
-    total += shown;
-  });
+  }
+  emptyTip.textContent = navMode === 'site' ? '没有找到相关内容' : '没有找到相关站点';
   emptyTip.hidden = !(q && total === 0);
 }
 input.addEventListener('input', filter);
+
+/* ---------- 导航模式：常规导航（外部站点）与站内导航（本站内容）分开显示 ---------- */
+const MODE_KEY = 'nav-mode';
+const modesBar = document.getElementById('modes');
+const modeBtns = modesBar ? [...modesBar.querySelectorAll('.mode-btn')] : [];
+const webPanel = document.getElementById('webPanel');
+const sitePanel = document.getElementById('sitePanel');
+let navMode = 'web';
+// 后台开启「站内内容导航」且已聚合出内容时，服务端才会显示切换控件
+let siteModesEnabled = !!(modesBar && !modesBar.hidden);
+
+function panelHasCards(panel){ return !!panel && panel.querySelector('.card') !== null; }
+function modeAvailable(mode){ return mode === 'site' ? panelHasCards(sitePanel) : panelHasCards(webPanel); }
+function resolveMode(mode){
+  if (mode === 'site'){
+    if (siteModesEnabled && modeAvailable('site')) return 'site';
+    return modeAvailable('web') ? 'web' : 'site';
+  }
+  if (modeAvailable('web')) return 'web';
+  return siteModesEnabled && modeAvailable('site') ? 'site' : 'web';
+}
+function readMode(){
+  try { return localStorage.getItem(MODE_KEY) === 'site' ? 'site' : 'web'; } catch (err) { return 'web'; }
+}
+function syncModeBtns(){
+  modeBtns.forEach(btn => {
+    const mode = btn.dataset.mode;
+    btn.disabled = !(modeAvailable(mode) && (mode !== 'site' || siteModesEnabled));
+    const on = mode === navMode;
+    btn.setAttribute('aria-selected', String(on));
+    btn.tabIndex = on ? 0 : -1;
+  });
+}
+/* 切换当前模式：persist=true 时把访客选择记到本机（后台预览 iframe 内不写入） */
+function setMode(mode, persist){
+  navMode = resolveMode(mode);
+  if (webPanel) webPanel.hidden = navMode !== 'web';
+  if (sitePanel) sitePanel.hidden = navMode !== 'site';
+  syncModeBtns();
+  if (persist && !IN_FRAME){
+    try { localStorage.setItem(MODE_KEY, navMode); } catch (err) { /* 忽略存储异常 */ }
+  }
+  filter();
+}
+/* 后台预览实时切换：show=false 时退回常规导航并隐藏切换控件 */
+function setModesVisible(show){
+  siteModesEnabled = show !== false;
+  if (modesBar) modesBar.hidden = !(siteModesEnabled && modeAvailable('site'));
+  setMode(navMode, false);
+}
+modeBtns.forEach(btn => {
+  btn.addEventListener('click', () => setMode(btn.dataset.mode, true));
+  btn.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const usable = modeBtns.filter(b => !b.disabled);
+    if (usable.length < 2) return;
+    const i = usable.indexOf(btn);
+    const next = usable[(i + (e.key === 'ArrowRight' ? 1 : usable.length - 1)) % usable.length];
+    if (next){ next.focus(); setMode(next.dataset.mode, true); }
+  });
+});
+setMode(IN_FRAME ? 'web' : readMode(), false);
+
+// 其他标签页切换模式时同步
+window.addEventListener('storage', e => {
+  if (IN_FRAME || e.key !== MODE_KEY) return;
+  setMode(readMode(), false);
+});
 
 const menu = document.getElementById('menu');
 const engineBtn = document.getElementById('engineBtn');
