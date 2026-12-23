@@ -16,8 +16,13 @@ dependencies {
     // 中文站点名称的拼音搜索键（全拼、分词拼音、首字母缩写）
     implementation 'com.belerweb:pinyin4j:2.5.1'
 
+    // AI Foundation 是可选依赖：编译期可见，但不打进插件 JAR，运行时由宿主插件提供
+    compileOnly 'run.halo.aifoundation:api:1.4.0'
+
     testImplementation 'run.halo.app:api'
+    testImplementation 'run.halo.aifoundation:api:1.4.0'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'io.projectreactor:reactor-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

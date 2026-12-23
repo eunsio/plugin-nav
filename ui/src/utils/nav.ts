@@ -5,6 +5,10 @@
  */
 import type {
   EngineErrors,
+  NavAiDraftGroup,
+  NavAiDraftItem,
+  NavAiMode,
+  NavAiResult,
   NavEngine,
   NavGroup,
   NavItem,
@@ -463,4 +467,163 @@ export function validateSpec(spec: NavSpec): string {
     }
   }
   return "";
+}
+
+/* ============ AI 创作：草稿转换与应用 ============ */
+
+export interface AppliedDraft {
+  groups: NavGroup[];
+  summary: {
+    addedGroups: number;
+    mergedGroups: number;
+    addedItems: number;
+    skippedDuplicates: number;
+    renamedGroups: string[];
+  };
+}
+
+/** 把后端返回的草稿结果转成带勾选状态的界面草稿（默认全部选中）。 */
+export function toDraftGroups(result: Pick<NavAiResult, "groups">): NavAiDraftGroup[] {
+  const list = Array.isArray(result?.groups) ? result.groups : [];
+  return list.map((g) => ({
+    id: String(g.id || newId()),
+    name: String(g.name ?? "").trim(),
+    items: (Array.isArray(g.items) ? g.items : []).map((it) => ({
+      id: String(it.id || newId()),
+      name: String(it.name ?? "").trim(),
+      url: String(it.url ?? "").trim(),
+      selected: true,
+    })),
+  }));
+}
+
+/** 在现有分类里为同名新分类找可用名称：「原名 2」「原名 3」…，不超过 20 字。 */
+function uniqueGroupName(base: string, used: Set<string>): string {
+  const clean = firstRunes(String(base ?? "").trim() || "新分类", MAX_GROUP_NAME);
+  if (!used.has(clean.toLowerCase())) return clean;
+  for (let n = 2; n < 1000; n += 1) {
+    const suffix = ` ${n}`;
+    const candidate = `${firstRunes(clean, MAX_GROUP_NAME - suffix.length)}${suffix}`.trim();
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
+  return firstRunes(`${clean} ${newId()}`, MAX_GROUP_NAME);
+}
+
+/** URL 去重键：忽略协议、大小写、www. 前缀、片段与末尾斜杠（与后端 dedupeKey 一致）。 */
+export function draftUrlKey(url: string): string {
+  let u = String(url ?? "").trim();
+  const hash = u.indexOf("#");
+  if (hash >= 0) u = u.slice(0, hash);
+  const scheme = u.indexOf("://");
+  if (scheme >= 0) u = u.slice(scheme + 3);
+  const slash = u.indexOf("/");
+  let host = (slash >= 0 ? u.slice(0, slash) : u).toLowerCase();
+  let path = slash >= 0 ? u.slice(slash) : "";
+  if (host.startsWith("www.")) host = host.slice(4);
+  path = path.replace(/\/+$/g, "");
+  return host + path;
+}
+
+function draftItemToNavItem(it: Pick<NavAiDraftItem, "id" | "name" | "url">): NavItem {
+  return {
+    id: String(it.id || newId()),
+    name: firstRunes(String(it.name ?? "").trim(), MAX_ITEM_NAME),
+    url: String(it.url ?? "").trim(),
+    icon: "",
+    iconHost: "",
+    tint: "",
+    letterColor: "",
+    initial: "",
+    disabled: false,
+  };
+}
+
+/**
+ * 按应用方式把草稿中「已勾选的分类与站点」写入现有分类列表，返回新列表与摘要（不修改入参）。
+ * - append：新增分类；与现有分类同名时自动改名为「原名 2」并记录，便于区分；
+ * - merge：与同名分类合并（忽略大小写），跳过 URL 相同的站点；不存在同名分类则新增；
+ * - replace：用草稿分类整体替换现有分类（草稿里未勾选的分类/站点不会写入）；
+ * 合并时单一分类的站点上限为 60，超出部分不再加入并计入 summary.addedItems 之外。
+ */
+export function applyDraft(
+  groups: NavGroup[],
+  draft: NavAiDraftGroup[],
+  mode: NavAiMode
+): AppliedDraft {
+  const next: NavGroup[] = groups.map((g) => ({
+    ...g,
+    items: g.items.map((it) => ({ ...it })),
+  }));
+  const summary: AppliedDraft["summary"] = {
+    addedGroups: 0,
+    mergedGroups: 0,
+    addedItems: 0,
+    skippedDuplicates: 0,
+    renamedGroups: [],
+  };
+
+  const kept = draft
+    .map((g) => ({
+      name: String(g.name ?? "").trim(),
+      items: g.items.filter((it) => it.selected && validUrl(it.url) && String(it.name ?? "").trim()),
+    }))
+    .filter((g) => g.name && g.items.length > 0);
+
+  if (mode === "replace") {
+    const replaced: NavGroup[] = kept.map((g) => ({
+      id: newId(),
+      name: firstRunes(g.name, MAX_GROUP_NAME),
+      items: g.items.slice(0, MAX_ITEMS_PER_GROUP).map(draftItemToNavItem),
+      disabled: false,
+    }));
+    summary.addedGroups = replaced.length;
+    summary.addedItems = replaced.reduce((sum, g) => sum + g.items.length, 0);
+    return { groups: replaced, summary };
+  }
+
+  const usedNames = new Set(next.map((g) => String(g.name ?? "").trim().toLowerCase()));
+  const seenByGroup = new Map<string, Set<string>>();
+  const keysOf = (g: NavGroup): Set<string> => {
+    let set = seenByGroup.get(g.id);
+    if (!set) {
+      set = new Set(g.items.map((it) => draftUrlKey(it.url)));
+      seenByGroup.set(g.id, set);
+    }
+    return set;
+  };
+
+  for (const g of kept) {
+    const key = g.name.toLowerCase();
+    const existing = mode === "merge" ? next.find((x) => String(x.name ?? "").trim().toLowerCase() === key) : undefined;
+    if (existing) {
+      const keys = keysOf(existing);
+      let mergedAny = false;
+      for (const it of g.items) {
+        const k = draftUrlKey(it.url);
+        if (keys.has(k)) {
+          summary.skippedDuplicates += 1;
+          continue;
+        }
+        if (existing.items.length >= MAX_ITEMS_PER_GROUP) continue;
+        existing.items.push(draftItemToNavItem(it));
+        keys.add(k);
+        summary.addedItems += 1;
+        mergedAny = true;
+      }
+      if (mergedAny) summary.mergedGroups += 1;
+      continue;
+    }
+
+    const finalName = uniqueGroupName(g.name, usedNames);
+    if (finalName.toLowerCase() !== key) summary.renamedGroups.push(finalName);
+    usedNames.add(finalName.toLowerCase());
+    const items = g.items.slice(0, MAX_ITEMS_PER_GROUP).map(draftItemToNavItem);
+    const created: NavGroup = { id: newId(), name: finalName, items, disabled: false };
+    keysOf(created);
+    next.push(created);
+    summary.addedGroups += 1;
+    summary.addedItems += items.length;
+  }
+
+  return { groups: next, summary };
 }

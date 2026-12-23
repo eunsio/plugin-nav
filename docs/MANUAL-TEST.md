@@ -1,7 +1,7 @@
-# 人工测试与审查报告（plugin-nav v1.0.0 审核整改 + 后台 UI 重构 + 导航模式切换）
+# 人工测试与审查报告（plugin-nav v1.1.0 审核整改 + 后台 UI 重构 + 导航模式切换 + AI 创作）
 
-> 对应 Halo 应用市场审核意见（2026-12-20）第 3、4 条与审核指南 `#41-功能与用户体验`、`#46-AI-辅助生成`；另含 2026-12-21 后台重构为 Halo Console 原生页面的验证记录（见第 7 节）与 2026-12-23「常规导航 / 站内导航」模式切换的验证记录（见第 8 节）。
-> 测试环境：Halo 2.27.4（H2，Windows 本地，deployment 模式），插件制品 `build/libs/plugin-nav-1.0.0.jar`（486499 字节，sha256 以 `sha256sum build/libs/plugin-nav-1.0.0.jar` 为准），浏览器 Chrome 159.0.8154.58 Headless（CDP 自动化操作真实页面，非接口 mock）。
+> 对应 Halo 应用市场审核意见（2026-12-20）第 3、4 条与审核指南 `#41-功能与用户体验`、`#46-AI-辅助生成`；另含 2026-12-21 后台重构为 Halo Console 原生页面的验证记录（见第 7 节）、2026-12-23「常规导航 / 站内导航」模式切换的验证记录（见第 8 节）与 2026-12-23「AI 创作」的验证记录（见第 9 节）。
+> 测试环境：Halo 2.27.4（H2，Windows 本地，deployment 模式），插件制品 `build/libs/plugin-nav-1.1.0.jar`（530150 字节，sha256 `e688ecd39240e70ad090af6f55e8601164e18fdad7a56ce4e3d9038e4b21163a`），浏览器 Chrome 159.0.8154.58 Headless（CDP 自动化操作真实页面，非接口 mock）。第 9 节 AI 创作验证额外使用官方插件 AI Foundation 1.4.0 与一个真实语言模型供应商（DeepSeek `deepseek-chat`，测试密钥来自本机环境变量，未写入仓库）。
 > 测试账号：`admin`（超级管理员）、`navtester`（普通用户，仅分配角色模板 `plugin-nav-role-manage`）、`navnobody`（普通用户，仅默认 `guest`，未分配本插件角色）。
 
 ## 1. 自动化单元测试
@@ -12,10 +12,15 @@
 |---|---|---|---|
 | `NavPluginTest` | 2 | 0 | 插件注册/注销 `NavConfig` Scheme；命名空间归属断言（`eunsio.github.io` 不以 `run.halo` 开头、不以 `.halo.run` 结尾，Console API group 为 `console.api.eunsio.github.io`，主类包名非 `run.halo.*`） |
 | `NavRenderTest` | 16 | 0 | 前台渲染、占位符、页脚链接、拼音搜索键、徽标、favicon 开关；**站内内容分组**渲染与转义、空分组跳过、默认值与 1~50 校验、标题 24 字截断；**导航模式**：常规/站内面板分开输出、有站内内容时显示切换控件、无站内内容时隐藏切换控件 |
-| `RoleTemplateTest` | 2 | 0 | 解析 `extensions/role-template.yaml`：`session`/`export`/`html` 必须且仅授予 `list`，`state` 授予 `list`+`update`，不含 `*`/`create`/`patch`/`delete`；所有 `apiGroups` 以 `console.api.` 开头且不是 Halo 保留命名空间 |
-| **合计** | **20** | **0** | |
+| `RoleTemplateTest` | 2 | 0 | 解析 `extensions/role-template.yaml`：`session`/`export`/`html` 必须且仅授予 `list`，`state` 授予 `list`+`update`，`ai` 授予 `list`+`create`，不含 `*`/`patch`/`delete`；所有 `apiGroups` 以 `console.api.` 开头且不是 Halo 保留命名空间 |
+| `NavAiPromptsTest` | 6 | 0 | 系统提示词只允许输出导航数据并含提示词注入防护；用户提示词包含数量、应用方式提示与现有分类名（`replace` 时不带）；不泄露站内站点清单；结构化输出 schema 描述必需字段与软上限；`maxOutputTokens` 有界 |
+| `NavAiMapperTest` | 12 | 0 | AI 输出映射为草稿：合法分组/站点、非法 URL 丢弃、无协议 URL 修复与名称截断、同名分类合并去重、30 分类/60 站点上限截断、空分组丢弃并告警、兼容根数组、保留 AI Foundation 告警并追加长度告警、空输出抛错、映射结果再过 `NavValidator.normalize`、去重键归一化 |
+| `NavAiBridgeTest` | 9 | 0 | 反射桥接：可用性与模型就绪状态、结构化输出与 token 用量/告警/结束原因、`output` 缺失时回退解析 `outputText`、异常→中文提示与状态码映射（未配置模型/模型不可用/不支持结构化输出/输出截断/非法输出/取消/超时/供应商错误）、`finishReason=LENGTH` 截断提示、AI Foundation 类缺失时生成阶段降级为不可用、网关提供者在类缺失时返回 null / 存在时反射构建 |
+| `NavAiServiceTest` | 12 | 0 | 状态机（无网关、AI Foundation 未启用、未配置模型、就绪、`LinkageError` 降级）；提示词过短/过长拒绝；未就绪时生成失败；生成时组装提示词/现有分类名并映射结果；数量越界收敛、模式归一与默认值；网关错误透传与未知异常映射 502；读取现有配置失败时仍可生成；`normalizeMode` 回退 `append` |
+| `NavAiEndpointTest` | 8 | 0 | `GET /ai` 返回状态、异常映射 500；`POST /ai` 返回草稿、`NavAiException` 透传状态码与 `{error, code}`、取消映射 499、未知异常 502、非法 JSON 400；端点 group/version 为 `console.api.eunsio.github.io/v1alpha1` |
+| **合计** | **67** | **0** | |
 
-UI 单元测试：`cd ui && pnpm test:unit`（Node 22 内置测试运行 `tests/nav-utils.test.ts`）共 12 项全部通过，覆盖首字/图标域名推导、URL 与图片校验、搜索引擎逐项校验、站内内容默认值与 1~50 校验、`normalizeSpec` 补齐空 id、`parseFooterLinks` 中文标点截断、`checkImageFile` 图片类型/大小、`parseSiteCount`/`formatTime`、`validateSpec` 各分支与 `syncSpecInPlace` 保留对象引用。
+UI 单元测试：`cd ui && node --test tests/*.test.ts`（Node 22 内置测试运行 `tests/nav-utils.test.ts`）共 19 项全部通过，覆盖首字/图标域名推导、URL 与图片校验、搜索引擎逐项校验、站内内容默认值与 1~50 校验、`normalizeSpec` 补齐空 id、`parseFooterLinks` 中文标点截断、`checkImageFile` 图片类型/大小、`parseSiteCount`/`formatTime`、`validateSpec` 各分支、`syncSpecInPlace` 保留对象引用，以及 AI 草稿相关：`toDraftGroups` 补齐 id 并默认全选/忽略无效项、`applyDraft` 追加（同名分类改名「原名 2」）、合并（同名合并去重、达到 60 上限停止、不存在则新增）、替换（只写入已勾选）、过滤未勾选与非法 URL 站点、`draftUrlKey` 归一化协议/www/大小写/片段/末尾斜杠。
 
 ## 2. 权限分配场景实测（审核意见第 3 条 + 第 4 条）
 
@@ -76,6 +81,10 @@ rules:
   - apiGroups: ["console.api.eunsio.github.io"]
     resources: ["state"]
     verbs: ["list", "update"]
+  # v1.1.0 新增：AI 创作（GET /ai → list，POST /ai → create）
+  - apiGroups: ["console.api.eunsio.github.io"]
+    resources: ["ai"]
+    verbs: ["list", "create"]
 ```
 
 `RoleTemplateTest` 对上述规则做了自动化守护；非超级管理员账号的真实浏览器会话已实际验证后台页面可加载、可保存、可导出，未授权用户与匿名用户被正确拒绝。
@@ -244,3 +253,69 @@ rules:
 ### 8.4 截图
 
 `docs/screenshots/01-front-nav.png`（常规导航模式，顶部可见「常规导航 / 站内导航」切换控件）、`02-front-site-content.png`（站内导航模式）已重拍为 1414×900，`deploy/store-assets/` 同步。
+
+## 9. AI 创作验证（2026-12-23，第十轮）
+
+需求：接入官方插件 **AI Foundation**，让管理员在后台输入提示词，由 AI 生成对应的导航分类与站点。实现要点（详见 `docs/AI-CREATION-REQUIREMENTS.md` 与 README）：仅 Console 管理员可见（沿用 `plugin:plugin-nav:manage` 与角色模板新增的 `ai: ["list","create"]`）；只生成「分类 + 站点」草稿，不新建持久化模型、不自动写库；应用方式分「追加 / 合并同名 / 替换全部」（默认追加，替换全部二次确认），应用后只标记未保存，仍需点底部「保存」走 `rev` 乐观锁与 `NavValidator` 校验；表单式一次性生成（非流式），可取消；使用 AI Foundation 的默认语言模型（`AiModelService::languageModel()`）；AI Foundation 为可选依赖（`ai-foundation? >=1.4.0 & <2.0.0`，`recommended-apps: ["app-acslk9nu"]`），未安装/停用时其他功能不受影响。
+
+验证环境：Halo 2.27.4（H2，Windows 本地）＋ AI Foundation 1.4.0 ＋ 真实语言模型供应商 DeepSeek `deepseek-chat`（`providerType: deepseek`，默认语言模型槽位已配置；测试用 Secret 仅存于本机 Halo 数据，密钥来自本机环境变量，未写入仓库/文档）。插件由本机已安装的 1.0.0 经 Console 升级接口升至 1.1.0。CDP 驱动 Chrome 159 Headless 操作真实页面；每轮生成前读取 `GET /state`，测后恢复为预置 **11 分类 / 150 站点**（`rev=1`）。
+
+### 9.1 构建与单元测试
+
+| 检查项 | 结果 |
+|---|---|
+| `./gradlew clean build --offline` | BUILD SUCCESSFUL；Java **67** 项全过（见第 1 节表）、UI **19** 项全过（`node --test`）；JAR **530150** 字节，sha256 `e688ecd39240e70ad090af6f55e8601164e18fdad7a56ce4e3d9038e4b21163a` |
+| JAR 内容核验 | `run.halo.aifoundation:api:1.4.0` 为 `compileOnly`，**未打进** JAR（`unzip -l` 中 `run/halo/aifoundation` 条目数为 0）；AI 相关类位于 `io/github/eunsio/nav/NavAi*.class`（与 `io/github/eunsio/nav/Nav*.class` 同级）；第三方类仅有 pinyin4j（`net/sf/pinyin4j`、`com/hp/hpl/sparta`、`pinyindb`）；UI 打包含 `ui/main.*.js`、`ui/chunks/NavAdminView.*.js`、`ui/assets/*.css` |
+| `plugin.yaml` | `spec.version: 1.1.0`、`requires: ">=2.27.0"`（未改）、`pluginDependencies: { "ai-foundation?": ">=1.4.0 & <2.0.0" }`、`metadata.annotations."store.halo.run/recommended-apps": '["app-acslk9nu"]'` |
+| 启动修复记录 | 首次升级 1.1.0 启动失败：`Failed to instantiate [NavAiService]: No default constructor found`——`NavAiService` 有两个构造器（宿主注入用 `(NavConfigService, ExtensionGetter)` 与测试用 `(NavConfigService, Supplier<NavAiGateway>)`）均未标注，宿主 Spring 无法选择；为公开构造器补 `@Autowired` 后重建 JAR，重新部署 `phase=STARTED`。此问题由本地真实部署发现，非单测可覆盖 |
+
+### 9.2 服务端接口实测（真实模型，非 mock）
+
+| 场景 | 结果 |
+|---|---|
+| 未安装/未启用 AI Foundation | 停用 `ai-foundation` 后 `plugin-nav` 仍 `STARTED`；`GET /ai` → `{"available":false,"foundationEnabled":false,"modelReady":false,"reason":"未安装或未启用 AI Foundation，请先在应用市场安装并启用「AI Foundation」"}`；`POST /ai` → **503** `{"error":"…","code":"foundation-unavailable"}`；`/nav`、`/state` 正常 |
+| 已启用但未配置默认模型 | `PUT default-model-slots {"languageModelName":""}` → `GET /ai` `{"available":false,"foundationEnabled":true,"modelReady":false,"reason":"尚未配置默认语言模型，请前往 AI Foundation 设置"}`；`POST /ai` → **400** `{"error":"AI Foundation 尚未配置默认语言模型，请前往 AI Foundation 设置","code":"ai-model-not-configured"}` |
+| 就绪 | 配置 DeepSeek 供应商、模型（`modelType: language`、`adapterType: deepseek-chat`、`features` 含 `structured-output`）并设为默认语言模型后：`GET /ai` → `{"available":true,"foundationEnabled":true,"modelReady":true,"reason":""}` |
+| 提示词校验 | `POST /ai {prompt:""}` → **400** `ai-prompt-invalid`「请输入需要生成的导航内容描述（至少 4 个字）」；超长 → 400 `ai-prompt-too-long` |
+| 生成（append） | 提示词「AI 工具、开发者常去的网站、设计素材网站」，3 分类 × 4 站点 → **200**，耗时约 1.2 s，`stats {groups:3, items:12, dropped:0, duplicates:0}`，`finishReason STOP`，`usage {inputTokens:641, outputTokens:223}`；分类「AI 创作与助手 / 开发者社区 / 设计素材资源」；日志 `Nav AI generated: groups=3 items=12 dropped=0 duplicates=0 finishReason=STOP …`（只记数量与用量，不记提示词/输出原文） |
+| 生成（merge） | 「AI 工具，收录常用 AI 对话与搜索网站」1×3 → 200，约 0.8 s；应用时正确跳过 1 个重复 URL（见 9.3） |
+| 生成（replace） | 「音乐、影视、阅读与漫画」2×3 → 200，约 0.7 s，`stats {groups:2, items:6}`，`usage {588,121}` |
+| 日志 | `halo.log` 记录 `Nav AI generated: groups=… items=… finishReason=… inputTokens=… outputTokens=…`；失败只记异常类型与错误码，不记提示词/输出原文 |
+
+### 9.3 后台界面端到端实测（CDP 操作真实页面，`exceptions: []`、`consoleErrors: []`）
+
+| 路径 | 结果 |
+|---|---|
+| 标签页与就绪态 | `/console/nav` 四个标签页「站点 150 / 配置 / 预览 / AI 创作」；AI 标签显示 tag「AI Foundation 已就绪」、说明文案、提示词输入框（占位符示例、`0 / 2000` 计数）、4 个示例 chips（AI 工具 / 开发者 / 设计素材 / 学习资讯）、应用方式三选一（默认「追加到现有导航」）、分类数量 6、每分类站点数 8、「生成」按钮；未生成时显示空态「还没有 AI 草稿」 |
+| 生成→草稿 | 点示例 chip「AI 工具」→ 改 2 分类 × 3 站点 → 点「生成」约 1.5 s 出现草稿（Toast「已生成 2 个分类，请勾选后应用到站点」）：草稿头「AI 草稿 2 / 2 分类 6 / 6 站点 丢弃 0 · 去重 0」，每分类带勾选框、名称、「3 / 3 站点」、删除按钮，站点行带勾选框、名称、URL、移除按钮；此时保存条仍为「已保存」（**不污染站点**） |
+| 应用到站点（追加） | 点「应用到站点」→ Toast「已应用到草稿（新增 2 个分类，写入 6 个站点），请点击保存生效」；保存条变「有未保存的修改」；站点标签计数 135→141；**未写库**（`GET /state` 仍为旧数据） |
+| 保存 | 点底部「保存」→ `state` `rev` 递增、组数 10→12、站点 135→141；保存条「已保存 · … · 12 个分类 / 141 个站点」；刷新 `/nav` HTML 含新增分类；随后删除测试分类并按备份恢复为预置 11 分类 / 150 站点 |
+| 应用方式：合并同名 | 选「合并同名分类」+「AI 工具，收录常用 AI 对话与搜索网站」1×3 → 应用 Toast「已应用到草稿（合并 1 个同名分类，写入 2 个站点，跳过重复站点 1 个），请点击保存生效」→ 放弃修改恢复 |
+| 应用方式：替换全部 | 选「替换全部分类」+「独立音乐与播客网站」1×3 → 生成 → 点「应用到站点」弹二次确认「替换全部分类 / 将用草稿中已勾选的 1 个分类 / 3 个站点替换现有的 12 个分类 / 141 个站点。应用后尚未保存，仍可点「放弃修改」恢复。」→ 点「取消」站点不变；再次点「替换」→ 保存条「有未保存的修改」、Toast「已应用到草稿（新增 1 个分类，写入 3 个站点），请点击保存生效」、标签变「站点 3」、草稿仅「独立音乐与播客 3/3 站点」；放弃修改后 `/state` 仍为 `rev=24`、12 组 |
+| 取消生成 | 点「生成」后约 350 ms 点「取消」→ 输入框恢复可用、出现「已取消生成」提示、无草稿、未 dirty |
+| 清空草稿 | 点「清空草稿」→ 确认弹窗「确定清空当前 AI 草稿？提示词与选项会保留。」→ 确认后草稿清空 |
+| 未配置默认模型（UI） | `PUT default-model-slots` 清空后：tag「未配置默认模型」、警告条「AI Foundation 尚未配置默认语言模型」+「去 AI Foundation 配置」按钮、输入框可编辑但「生成」按钮 `disabled`；恢复槽位后回到就绪态 |
+| 停用 AI Foundation（UI） | 空态「AI 创作暂不可用 / 未安装或未启用 AI Foundation，请先在应用市场安装并启用『AI Foundation』」+「去应用市场安装 AI Foundation」/「重新检测」按钮 + 说明「AI 创作是可选功能，依赖官方插件「AI Foundation」；未安装时不影响导航的其他功能」；站点标签页「已保存 · … · 12 个分类 / 141 个站点」正常；重新启用后恢复「AI Foundation 已就绪」 |
+| 409 冲突重载 | 生成 1×2 应用到草稿（dirty）→ 另一会话 `PUT /state` 推进 `rev` → 点「保存」弹「配置已更新 / 配置已被其他页面更新，请刷新后重试，是否重新加载最新配置？」→「重新加载」→ 弹窗关闭、savebar「已保存 · … · 12 个分类 / 141 个站点」、AI 草稿被清空（`resetAiSession`）、服务端 `rev` 与组数未变 |
+
+### 9.4 权限实测（RBAC）
+
+| 身份 | 结果 |
+|---|---|
+| 匿名 | `GET /ai`、`POST /ai`、`GET /state` 均被重定向到 Console 登录页（未获授权，返回登录页 HTML） |
+| `admin`（超级管理员） | `GET /ai` 200 `available:true, modelReady:true`；`POST /ai {prompt:""}` → 400 `ai-prompt-invalid`；`GET /state` 200 |
+| `navtester`（仅 `plugin-nav-role-manage`） | `GET /ai` 200、`POST /ai` 400（校验生效，说明已通过鉴权）、`GET /state` 200；打开 `/console/nav` 可见「AI 创作」标签页且显示「AI Foundation 已就绪」 |
+| `navnobody`（无本插件角色） | `GET /ai`、`POST /ai`、`GET /state` 均 **403 `Access Denied`** |
+
+### 9.5 截图（全部 1414×900）
+
+- 已归档到 `docs/screenshots/` 与 `deploy/store-assets/`：
+  - `03-console-admin.png`：重拍，站点标签页（顶部可见四个标签页「站点 150 / 配置 / 预览 / AI 创作」）
+  - `04-admin-config.png`：重拍，配置标签页「站内内容导航」与数据导出
+  - `05-ai-creation.png`：AI 创作标签页，已生成草稿并「应用到站点」后（Toast「已应用到草稿（新增 2 个分类，写入 6 个站点），请点击保存生效」，保存条「有未保存的修改」）
+  - `01-front-nav.png`、`02-front-site-content.png`：按预置 11 分类 / 150 站点数据重拍
+- 过程留档（未进仓库）：`ai-01-tab-ready.png`（就绪空态）、`ai-02-draft.png`（草稿）、`ai-06-degraded.png`（停用 AI Foundation 降级空态）、`ai-07-merge-applied.png`（合并同名）、`ai-08-replace-confirm.png`（替换全部二次确认）、`ai-09-replace-applied.png`（替换已应用）、`ai-10-cancelled.png`（取消生成）、`ai-12-no-model.png`（未配置默认模型）、`ai-13-conflict.png`（409 冲突弹窗）、`ai-14-after-conflict.png`（重载后）
+
+### 9.6 结论
+
+AI 创作在真实 Halo 2.27.4 + AI Foundation 1.4.0 + DeepSeek 上端到端可用：生成、勾选、三种应用方式、取消、清空、保存、409 冲突均符合设计；AI 输出只作为草稿进入本地 `spec.groups`，最终保存仍经过既有 `rev` 乐观锁与 `NavValidator` 校验；未安装 AI Foundation、未配置默认模型、无权限、匿名等路径均给出明确状态/错误码与界面引导，且不影响导航其余功能。测试期间产生的草稿均已放弃或删除，仓库与文档不含任何密钥。

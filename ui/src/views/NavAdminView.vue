@@ -27,9 +27,11 @@ import {
 } from "@/api/nav";
 import NavIcon from "@/components/NavIcon.vue";
 import NavMenuIcon from "./NavMenuIcon.vue";
+import { resetAiSession } from "@/stores/ai";
 import SitesTab from "@/components/SitesTab.vue";
 import SettingsTab from "@/components/SettingsTab.vue";
 import PreviewTab from "@/components/PreviewTab.vue";
+import AiTab from "@/components/AiTab.vue";
 
 const spec = ref<NavSpec | null>(null);
 const loading = ref(true);
@@ -103,6 +105,7 @@ async function save() {
           spec.value = normalizeSpec(conflict);
           dirty.value = false;
           rekey.value += 1;
+          resetAiSession();
           Toast.success("已加载最新配置");
         },
       });
@@ -117,6 +120,7 @@ async function save() {
 function discardChanges() {
   spec.value = null;
   rekey.value += 1;
+  resetAiSession();
   void load();
 }
 
@@ -213,6 +217,9 @@ onBeforeRouteLeave((_to, _from, next) => {
         </VTabItem>
         <VTabItem id="preview" label="预览">
           <PreviewTab :spec="spec" />
+        </VTabItem>
+        <VTabItem id="ai" label="AI 创作">
+          <AiTab :spec="spec" @dirty="markDirty" />
         </VTabItem>
       </VTabs>
 

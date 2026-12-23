@@ -20,4 +20,6 @@ export type NavIconName =
   | "alert"
   | "info"
   | "image"
-  | "database";
+  | "database"
+  | "sparkles"
+  | "stop";

@@ -204,3 +204,138 @@ test("syncSpecInPlace 保留对象引用并同步后端规范化结果", () => {
   syncSpecInPlace(current, replaced);
   assert.equal(current.groups[0].id, "g2");
 });
+
+/* ============ AI 创作：草稿转换与应用 ============ */
+
+import { applyDraft, draftUrlKey, toDraftGroups } from "../src/utils/nav.ts";
+
+function navGroup(id: string, name: string, items: Array<[string, string]> = []): any {
+  return {
+    id,
+    name,
+    disabled: false,
+    items: items.map(([n, u], i) => ({
+      id: `${id}-i${i}`,
+      name: n,
+      url: u,
+      icon: "",
+      iconHost: "",
+      tint: "",
+      letterColor: "",
+      initial: "",
+      disabled: false,
+    })),
+  };
+}
+
+function draftGroup(id: string, name: string, items: Array<[string, string, boolean?]>) {
+  return {
+    id,
+    name,
+    items: items.map(([n, u, sel], i) => ({
+      id: `${id}-d${i}`,
+      name: n,
+      url: u,
+      selected: sel !== false,
+    })),
+  };
+}
+
+test("toDraftGroups 补齐 id 并默认全选，忽略无效项", () => {
+  const drafts = toDraftGroups({
+    groups: [
+      { name: " AI 工具 ", items: [{ name: "ChatGPT", url: "https://chatgpt.com" }] },
+      { name: "开发", items: [{ name: "GitHub", url: "https://github.com" }, { name: "", url: "" }] },
+    ],
+  });
+  assert.equal(drafts.length, 2);
+  assert.equal(drafts[0].name, "AI 工具");
+  assert.ok(drafts[0].id);
+  assert.equal(drafts[0].items[0].selected, true);
+  assert.equal(drafts[1].items.length, 2);
+  assert.deepEqual(toDraftGroups({ groups: [] }), []);
+});
+
+test("applyDraft append：同名分类改名「原名 2」并新增", () => {
+  const groups = [navGroup("g1", "开发", [["GitHub", "https://github.com"]])];
+  const draft = [draftGroup("d1", "开发", [["GitLab", "https://gitlab.com"]]), draftGroup("d2", "AI 工具", [["ChatGPT", "https://chatgpt.com"]])];
+  const res = applyDraft(groups, draft, "append");
+  assert.equal(res.groups.length, 3);
+  assert.equal(res.groups[0].name, "开发");
+  assert.equal(res.groups[0].items.length, 1);
+  assert.equal(res.groups[1].name, "开发 2");
+  assert.equal(res.groups[2].name, "AI 工具");
+  assert.equal(res.summary.addedGroups, 2);
+  assert.equal(res.summary.addedItems, 2);
+  assert.deepEqual(res.summary.renamedGroups, ["开发 2"]);
+  // 不修改入参
+  assert.equal(groups.length, 1);
+});
+
+test("applyDraft merge：合并同名分类并跳过重复 URL，不存在则新增", () => {
+  const groups = [navGroup("g1", "AI 工具", [["ChatGPT", "https://chatgpt.com/"]])];
+  const draft = [
+    draftGroup("d1", "ai 工具", [
+      ["ChatGPT 旧", "https://www.chatgpt.com/#x", true],
+      ["Claude", "https://claude.ai", true],
+      ["未勾选", "https://skipped.example", false],
+    ]),
+    draftGroup("d2", "影音", [["Bilibili", "https://bilibili.com", true]]),
+  ];
+  const res = applyDraft(groups, draft, "merge");
+  assert.equal(res.groups.length, 2);
+  assert.equal(res.groups[0].name, "AI 工具");
+  assert.deepEqual(res.groups[0].items.map((it) => it.name), ["ChatGPT", "Claude"]);
+  assert.equal(res.groups[1].name, "影音");
+  assert.equal(res.summary.mergedGroups, 1);
+  assert.equal(res.summary.addedGroups, 1);
+  assert.equal(res.summary.skippedDuplicates, 1);
+  assert.equal(res.summary.addedItems, 2);
+  assert.deepEqual(res.summary.renamedGroups, []);
+});
+
+test("applyDraft merge：分类站点达到 60 上限后不再追加", () => {
+  const existingItems: Array<[string, string]> = [];
+  for (let i = 0; i < 60; i += 1) existingItems.push([`站点${i}`, `https://example.com/${i}`]);
+  const groups = [navGroup("g1", "大分类", existingItems)];
+  const draft = [draftGroup("d1", "大分类", [["新站点", "https://new.example"], ["同站", "https://example.com/1"]])];
+  const res = applyDraft(groups, draft, "merge");
+  assert.equal(res.groups[0].items.length, 60);
+  assert.equal(res.summary.addedItems, 0);
+  assert.equal(res.summary.skippedDuplicates, 1);
+});
+
+test("applyDraft replace：只写入已勾选的分类与站点", () => {
+  const groups = [navGroup("g1", "旧分类", [["旧站", "https://old.example"]])];
+  const draft = [
+    draftGroup("d1", "新分类", [["站点A", "https://a.example", true], ["站点B", "https://b.example", false]]),
+    draftGroup("d2", "全不选", [["站点C", "https://c.example", false]]),
+  ];
+  const res = applyDraft(groups, draft, "replace");
+  assert.equal(res.groups.length, 1);
+  assert.equal(res.groups[0].name, "新分类");
+  assert.deepEqual(res.groups[0].items.map((it) => it.name), ["站点A"]);
+  assert.equal(res.groups[0].items[0].icon, "");
+  assert.equal(res.summary.addedGroups, 1);
+  assert.equal(res.summary.addedItems, 1);
+});
+
+test("applyDraft 过滤未勾选与非法 URL 的站点", () => {
+  const groups: any[] = [];
+  const draft = [
+    draftGroup("d1", "分类", [
+      ["好站", "https://good.example", true],
+      ["坏链", "javascript:alert(1)", true],
+      ["没选", "https://no.example", false],
+    ]),
+  ];
+  const res = applyDraft(groups, draft, "append");
+  assert.equal(res.groups.length, 1);
+  assert.deepEqual(res.groups[0].items.map((it) => it.name), ["好站"]);
+  assert.equal(res.groups[0].items[0].hasOwnProperty("selected"), false);
+});
+
+test("draftUrlKey 归一化协议、www、大小写、片段与末尾斜杠", () => {
+  assert.equal(draftUrlKey("https://www.Example.com/Path/#top"), draftUrlKey("http://example.com/Path"));
+  assert.notEqual(draftUrlKey("https://example.com/a"), draftUrlKey("https://example.com/b"));
+});

@@ -73,6 +73,15 @@ class RoleTemplateTest {
         assertTrue(stateVerbs.contains("update"), "保存配置是 PUT，需要 update 动词");
         assertFalse(stateVerbs.contains("create") || stateVerbs.contains("delete") || stateVerbs.contains("patch"),
             "不应授予未使用的动词");
+
+        @SuppressWarnings("unchecked")
+        java.util.Set<String> aiVerbs = (java.util.Set<String>) console.get("ai");
+        assertTrue(aiVerbs != null, "缺少 ai 资源权限");
+        assertTrue(aiVerbs.contains("list"), "GET /ai 读取可用性是无资源名 GET，需要 list 动词");
+        assertTrue(aiVerbs.contains("create"), "POST /ai 生成草稿是集合 POST，需要 create 动词");
+        assertFalse(aiVerbs.contains("update") || aiVerbs.contains("delete") || aiVerbs.contains("patch")
+                || aiVerbs.contains("*"),
+            "ai 资源不应授予未使用的动词或通配符");
     }
 
     @Test

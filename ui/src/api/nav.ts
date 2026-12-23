@@ -9,7 +9,7 @@
  * 而本插件接口错误体是 { error: "中文" }，不 mute 会与页面自己的提示重复。
  */
 import { axiosInstance } from "@halo-dev/api-client";
-import type { NavSpec } from "@/types/nav";
+import type { NavAiRequest, NavAiResult, NavAiStatus, NavSpec } from "@/types/nav";
 import { normalizeSpec } from "@/utils/nav";
 
 export const CONSOLE_API_BASE = "/apis/console.api.eunsio.github.io/v1alpha1";
@@ -165,5 +165,79 @@ export async function exportHtml(): Promise<HtmlExportResult> {
     };
   } catch (error) {
     throw toApiError(error);
+  }
+}
+
+/* ---------------- AI 创作 ---------------- */
+
+/** 生成可能耗时 5~60 秒，单独放宽超时，避免宿主 axios 默认超时提前中断。 */
+const AI_GENERATE_TIMEOUT = 180_000;
+
+/** AI 请求是否由前端主动取消（AbortController 或 axios CanceledError）。 */
+export function isAiCancelled(error: unknown): boolean {
+  const e = error as {
+    code?: string;
+    name?: string;
+    message?: string;
+    __CANCEL__?: boolean;
+    status?: number;
+  };
+  if (!e) return false;
+  if (e.status === 499) return true;
+  if (e.code === "ERR_CANCELED" || e.__CANCEL__) return true;
+  if (e.name === "CanceledError" || e.name === "AbortError") return true;
+  return /canceled|cancelled/i.test(String(e.message ?? ""));
+}
+
+/** GET /ai：查询 AI 创作是否可用（不触发模型调用/计费）。 */
+export async function fetchAiStatus(): Promise<NavAiStatus> {
+  try {
+    const { data } = await axiosInstance.get(`${CONSOLE_API_BASE}/ai`, SILENT);
+    const body = (data ?? {}) as Partial<NavAiStatus>;
+    return {
+      available: body.available === true,
+      foundationEnabled: body.foundationEnabled === true,
+      modelReady: body.modelReady === true,
+      reason: typeof body.reason === "string" ? body.reason : "",
+    };
+  } catch (error) {
+    throw toApiError(error);
+  }
+}
+
+/** POST /ai：按提示词生成导航草稿（分类 + 站点）。失败抛 NavApiError（中文提示）。 */
+export async function generateAiDraft(
+  input: NavAiRequest,
+  signal?: AbortSignal
+): Promise<NavAiResult> {
+  try {
+    const res = await axiosInstance.post(`${CONSOLE_API_BASE}/ai`, input, {
+      ...(SILENT as object),
+      timeout: AI_GENERATE_TIMEOUT,
+      signal,
+    });
+    const body = (res.data ?? {}) as Partial<NavAiResult>;
+    return {
+      groups: Array.isArray(body.groups) ? body.groups : [],
+      stats: {
+        groups: Number(body.stats?.groups ?? 0),
+        items: Number(body.stats?.items ?? 0),
+        dropped: Number(body.stats?.dropped ?? 0),
+        duplicates: Number(body.stats?.duplicates ?? 0),
+      },
+      dropped: Array.isArray(body.dropped) ? body.dropped : [],
+      warnings: Array.isArray(body.warnings) ? body.warnings.map(String) : [],
+      usage: {
+        inputTokens: Number(body.usage?.inputTokens ?? 0),
+        outputTokens: Number(body.usage?.outputTokens ?? 0),
+      },
+      finishReason: String(body.finishReason ?? ""),
+    };
+  } catch (error) {
+    // 取消由调用方根据 AbortSignal 判断（AbortController.abort() 后 signal.aborted 为 true），
+    // 这里只保留服务端返回的 499（客户端已断开）错误，便于区分。
+    const apiError = toApiError(error);
+    if (isAiCancelled(apiError)) throw apiError;
+    throw apiError;
   }
 }

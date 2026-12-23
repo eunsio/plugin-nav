@@ -20,3 +20,7 @@ rules:
   - apiGroups: ["console.api.eunsio.github.io"]
     resources: ["state"]
     verbs: ["list", "update"]
+  # AI 创作：GET /ai 读取可用性（无资源名 → list），POST /ai 生成草稿（集合 POST → create）
+  - apiGroups: ["console.api.eunsio.github.io"]
+    resources: ["ai"]
+    verbs: ["list", "create"]

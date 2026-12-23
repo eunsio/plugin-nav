@@ -60,6 +60,12 @@ const STROKE: Record<string, string[]> = {
     "M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7",
     "M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5",
   ],
+  // 四角星闪烁：AI 创作标识
+  sparkles: [
+    "M11 4.2 12.7 8.3 16.8 10 12.7 11.7 11 15.8 9.3 11.7 5.2 10 9.3 8.3Z",
+    "M18 14.6l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9Z",
+  ],
+  stop: ["M7.5 7.5h9v9h-9z"],
 };
 
 const CIRCLES: Record<string, Array<[number, number, number]>> = {
@@ -94,6 +100,8 @@ const ICONS: Record<string, true> = {
   info: true,
   image: true,
   database: true,
+  sparkles: true,
+  stop: true,
 };
 </script>
 
