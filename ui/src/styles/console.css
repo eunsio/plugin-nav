@@ -1897,3 +1897,93 @@
     margin-left: 0;
   }
 }
+
+/* ============ AI 生成主题 ============ */
+
+.nav-page .nav-textarea.nav-theme-ai-prompt {
+  height: auto;
+  min-height: 84px;
+  padding: 10px 12px;
+  line-height: 22px;
+  resize: vertical;
+}
+
+.nav-theme-ai-feedback {
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+.nav-theme-ai-result {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--nav-border);
+  border-radius: var(--nav-radius);
+  background: var(--nav-bg-soft);
+}
+
+.nav-theme-ai-resulthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.nav-theme-ai-resulthead .v-button {
+  margin-left: auto;
+}
+
+.nav-theme-ai-prompttext {
+  margin: 0 0 8px;
+  word-break: break-word;
+}
+
+.nav-theme-ai-changes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-theme-ai-changes li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.nav-theme-ai-field {
+  flex: none;
+  color: var(--nav-text-soft);
+}
+
+.nav-theme-ai-from {
+  min-width: 0;
+  color: var(--nav-text-muted);
+  text-decoration: line-through;
+  overflow-wrap: anywhere;
+}
+
+.nav-theme-ai-arrow {
+  flex: none;
+  color: var(--nav-text-muted);
+}
+
+.nav-theme-ai-to {
+  min-width: 0;
+  color: var(--nav-text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.nav-theme-ai-result .nav-ai-alert {
+  margin: 10px 0 0;
+}
+
+.nav-theme-ai-usage {
+  margin: 8px 0 0;
+}

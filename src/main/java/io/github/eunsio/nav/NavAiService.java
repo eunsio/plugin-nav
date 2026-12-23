@@ -23,7 +23,11 @@ public class NavAiService {
     private static final Logger log = LoggerFactory.getLogger(NavAiService.class);
 
     private static final Duration GENERATION_TIMEOUT = Duration.ofSeconds(120);
+    /** 主题生成单次调用超时：结果很短，且对比度不足时还要再修正一次（两次合计仍在后台 180s 超时内）。 */
+    private static final Duration THEME_TIMEOUT = Duration.ofSeconds(60);
     private static final double TEMPERATURE = 0.3;
+    /** 主题配色修正温度更低，尽量只微调颜色、不改变已确定的其它字段。 */
+    private static final double THEME_CORRECTION_TEMPERATURE = 0.15;
     private static final int MAX_RETRIES = 1;
 
     private static final String REASON_NO_FOUNDATION = "未安装或未启用 AI Foundation，请先在应用市场安装并启用「AI Foundation」";
@@ -125,6 +129,120 @@ public class NavAiService {
                         .onErrorMap(NavAiService::asNavAiException);
                 });
         });
+    }
+
+    /**
+     * 根据提示词生成/修改主题样式：只返回合并清洗后的完整主题与改动清单，不写库（后台应用到本地草稿并刷新预览，
+     * 点底部「保存」才生效）。配色对比度低于 4.5:1 时自动让模型修正一次，仍不足则作为警告返回。
+     */
+    public Mono<NavAiThemeResult> generateTheme(NavAiThemeRequest request) {
+        return Mono.defer(() -> {
+            NavAiThemeRequest req = request == null ? new NavAiThemeRequest() : request;
+            String prompt = req.getPrompt() == null ? "" : req.getPrompt().trim();
+            int promptRunes = NavValidator.runeLength(prompt);
+            if (promptRunes < NavAiThemePrompts.MIN_PROMPT_RUNES) {
+                return Mono.error(new NavAiException(
+                    HttpStatus.BAD_REQUEST, "ai-prompt-invalid",
+                    "请输入你想要的导航样式描述（至少 " + NavAiThemePrompts.MIN_PROMPT_RUNES + " 个字）"));
+            }
+            if (promptRunes > NavAiThemePrompts.MAX_PROMPT_RUNES) {
+                return Mono.error(new NavAiException(
+                    HttpStatus.BAD_REQUEST, "ai-prompt-too-long", "描述过长（最多 "
+                        + NavAiThemePrompts.MAX_PROMPT_RUNES + " 字），请精简后重试"));
+            }
+            List<NavAiThemeRequest.Turn> history = sanitizeHistory(req.getHistory());
+            NavConfig.Theme base = NavValidator.normalizeTheme(NavAiThemeMapper.copy(req.getCurrent()));
+
+            NavAiGateway gw = gateway();
+            if (gw == null) {
+                return Mono.error(NavAiException.unavailable());
+            }
+            return gw.available()
+                .onErrorReturn(false)
+                .flatMap(enabled -> {
+                    if (!Boolean.TRUE.equals(enabled)) {
+                        return Mono.error(NavAiException.unavailable());
+                    }
+                    NavAiGateway.Spec first = new NavAiGateway.Spec(
+                        NavAiThemePrompts.systemPrompt(),
+                        NavAiThemePrompts.userPrompt(base, prompt, history),
+                        NavAiThemePrompts.outputSchema(),
+                        TEMPERATURE,
+                        NavAiThemePrompts.MAX_OUTPUT_TOKENS,
+                        MAX_RETRIES,
+                        THEME_TIMEOUT);
+                    return gw.generateText(first)
+                        .map(raw -> NavAiThemeMapper.map(raw, base))
+                        .flatMap(result -> maybeCorrectContrast(gw, base, result))
+                        .doOnSuccess(result -> log.info(
+                            "Nav AI theme generated: changes={} warnings={} finishReason={} inputTokens={} outputTokens={}",
+                            result.changes().size(), result.warnings().size(), result.finishReason(),
+                            result.usage().inputTokens(), result.usage().outputTokens()))
+                        .onErrorMap(NavAiService::asNavAiException);
+                });
+        });
+    }
+
+    /**
+     * 对比度不足时自动修正一次：第二次结果合并到第一次结果上并相对原始主题计算改动；
+     * 第二次调用失败（超时、非法输出、无改动等）时保留第一次结果，仅追加对比度警告。
+     */
+    private Mono<NavAiThemeResult> maybeCorrectContrast(NavAiGateway gw, NavConfig.Theme base, NavAiThemeResult first) {
+        List<String> issues = NavAiThemeMapper.contrastIssues(first.theme());
+        if (issues.isEmpty()) {
+            return Mono.just(first);
+        }
+        NavAiGateway.Spec fix = new NavAiGateway.Spec(
+            NavAiThemePrompts.systemPrompt(),
+            NavAiThemePrompts.correctionPrompt(first.theme(), issues),
+            NavAiThemePrompts.outputSchema(),
+            THEME_CORRECTION_TEMPERATURE,
+            NavAiThemePrompts.MAX_OUTPUT_TOKENS,
+            MAX_RETRIES,
+            THEME_TIMEOUT);
+        return gw.generateText(fix)
+            .map(raw -> NavAiThemeMapper.merge(raw, base, first.theme()))
+            .map(fixed -> withContrastWarnings(fixed, null))
+            .onErrorResume(e -> {
+                log.warn("Nav AI theme contrast correction skipped: {}", e.getClass().getSimpleName());
+                return Mono.just(withContrastWarnings(first, "AI 未能自动提升配色对比度，已保留本次结果；可在提示中查看对比度建议"));
+            });
+    }
+
+    /** 追加对比度软提示（去重）；extra 为修正失败时的额外说明（可为 null）。 */
+    private static NavAiThemeResult withContrastWarnings(NavAiThemeResult result, String extra) {
+        List<String> warnings = new ArrayList<>(result.warnings());
+        if (extra != null && !extra.isBlank() && !warnings.contains(extra)) {
+            warnings.add(extra);
+        }
+        for (String w : NavAiThemeMapper.contrastWarnings(result.theme())) {
+            if (!warnings.contains(w)) {
+                warnings.add(w);
+            }
+        }
+        return new NavAiThemeResult(result.theme(), result.changes(), List.copyOf(warnings), result.usage(), result.finishReason());
+    }
+
+    /** 历史对话截断：最多最近 8 条、每条最多 600 字，角色只保留 user / assistant。 */
+    static List<NavAiThemeRequest.Turn> sanitizeHistory(List<NavAiThemeRequest.Turn> history) {
+        List<NavAiThemeRequest.Turn> out = new ArrayList<>();
+        if (history == null || history.isEmpty()) {
+            return out;
+        }
+        int start = Math.max(0, history.size() - NavAiThemePrompts.MAX_HISTORY_TURNS);
+        for (int i = start; i < history.size(); i++) {
+            NavAiThemeRequest.Turn turn = history.get(i);
+            if (turn == null) {
+                continue;
+            }
+            String content = NavAiMapper.cleanText(turn.getContent(), NavAiThemePrompts.MAX_HISTORY_RUNES);
+            if (content.isEmpty()) {
+                continue;
+            }
+            String role = "assistant".equalsIgnoreCase(NavValidator.trim(turn.getRole())) ? "assistant" : "user";
+            out.add(new NavAiThemeRequest.Turn(role, content));
+        }
+        return out;
     }
 
     /** 读取现有分类名（≤30 个）仅用于提示词去重；读取失败不影响生成。 */

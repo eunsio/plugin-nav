@@ -168,3 +168,35 @@ export interface NavAiDraftGroup {
   name: string;
   items: NavAiDraftItem[];
 }
+
+/* ---------------- AI 生成主题 ---------------- */
+
+/** 一轮 AI 主题对话：用户描述（user）或助手已应用的主题 JSON 摘要（assistant）。 */
+export interface NavAiThemeTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** POST /ai-theme 请求体：新的样式需求、当前主题（合并基准）与最近对话历史。 */
+export interface NavAiThemeRequest {
+  prompt: string;
+  current: NavTheme;
+  history: NavAiThemeTurn[];
+}
+
+/** 单项样式改动：字段路径、中文名、改动前后的展示文案。 */
+export interface NavAiThemeChange {
+  field: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
+/** POST /ai-theme 响应：合并清洗后的完整主题、改动清单、警告与用量。 */
+export interface NavAiThemeResult {
+  theme: NavTheme;
+  changes: NavAiThemeChange[];
+  warnings: string[];
+  usage: { inputTokens: number; outputTokens: number };
+  finishReason: string;
+}

@@ -143,6 +143,82 @@ class NavAiEndpointTest {
             .jsonPath("$.code").isEqualTo("ai-bad-request");
     }
 
+    private static NavAiThemeResult themeResult() {
+        NavConfig.Theme theme = NavValidator.defaultTheme();
+        theme.setPreset("custom");
+        theme.setRadius("lg");
+        return new NavAiThemeResult(
+            theme,
+            List.of(new NavAiThemeResult.Change("radius", "圆角", "标准圆角", "大圆角")),
+            List.of("AI 返回了主题样式以外的字段，已忽略"),
+            new NavAiThemeResult.Usage(123, 45),
+            "STOP");
+    }
+
+    @Test
+    void postAiThemeReturnsThemeAndChanges() {
+        NavAiService service = mock(NavAiService.class);
+        when(service.generateTheme(any())).thenReturn(Mono.just(themeResult()));
+
+        client(service).post().uri("/ai-theme")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of(
+                "prompt", "圆角大一点",
+                "current", Map.of("preset", "mist", "radius", "md"),
+                "history", List.of(Map.of("role", "user", "content", "之前的话"))))
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.theme.preset").isEqualTo("custom")
+            .jsonPath("$.theme.radius").isEqualTo("lg")
+            .jsonPath("$.theme.light.accent").isEqualTo("#3b5bfd")
+            .jsonPath("$.changes[0].field").isEqualTo("radius")
+            .jsonPath("$.changes[0].from").isEqualTo("标准圆角")
+            .jsonPath("$.changes[0].to").isEqualTo("大圆角")
+            .jsonPath("$.warnings[0]").isEqualTo("AI 返回了主题样式以外的字段，已忽略")
+            .jsonPath("$.usage.inputTokens").isEqualTo(123)
+            .jsonPath("$.usage.outputTokens").isEqualTo(45)
+            .jsonPath("$.finishReason").isEqualTo("STOP");
+    }
+
+    @Test
+    void postAiThemeMapsNavAiExceptionToStatusAndBody() {
+        NavAiService service = mock(NavAiService.class);
+        when(service.generateTheme(any())).thenReturn(Mono.error(
+            new NavAiException(422, "ai-no-change", "AI 没有调整任何主题样式")));
+
+        client(service).post().uri("/ai-theme")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("prompt", "改一下"))
+            .exchange()
+            .expectStatus().isEqualTo(422)
+            .expectBody()
+            .jsonPath("$.code").isEqualTo("ai-no-change")
+            .jsonPath("$.error").isEqualTo("AI 没有调整任何主题样式");
+    }
+
+    @Test
+    void postAiThemeRejectsInvalidJsonAndMapsUnexpectedError() {
+        NavAiService service = mock(NavAiService.class);
+        client(service).post().uri("/ai-theme")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("not-json")
+            .exchange()
+            .expectStatus().isBadRequest()
+            .expectBody()
+            .jsonPath("$.code").isEqualTo("ai-bad-request");
+
+        NavAiService broken = mock(NavAiService.class);
+        when(broken.generateTheme(any())).thenReturn(Mono.error(new IllegalStateException("boom")));
+        client(broken).post().uri("/ai-theme")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue(Map.of("prompt", "改一下"))
+            .exchange()
+            .expectStatus().isEqualTo(502)
+            .expectBody()
+            .jsonPath("$.code").isEqualTo("ai-failed");
+    }
+
     @Test
     void endpointUsesConsoleApiGroupVersion() {
         NavAiEndpoint endpoint = new NavAiEndpoint(mock(NavAiService.class));

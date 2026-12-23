@@ -3,7 +3,7 @@
 [![Release](https://img.shields.io/github/v/release/in12s/plugin-nav)](https://github.com/in12s/plugin-nav/releases)
 [![License](https://img.shields.io/github/license/in12s/plugin-nav)](LICENSE)
 
-Halo 2.27+ 网址导航插件：把常用网址导航站搬进 Halo，站点、分类、搜索引擎与外观配置保存在 Halo 自定义模型中，并自动把**当前站点已发布的文章、独立页面、分类与标签**聚合为导航分组，与常规站点分成「常规导航 / 站内导航」两种模式由访客切换——让导航页同时成为站内内容入口，而不是一份与站点内容割裂的外链清单。外观可在后台「主题」标签页 DIY（12 套模板 + 6 色 + 圆角/卡片/密度/列数/最大宽度/背景/字体/动效/搜索框/默认深浅/访客覆盖开关，左侧调参、右侧所见即所得实时预览）。安装官方插件 **AI Foundation**（`>=1.4.0 & <2.0.0`，可选）后，还可在后台输入一句提示词，由 AI 生成「分类 + 站点」草稿，勾选后一键应用到导航。
+Halo 2.27+ 网址导航插件：把常用网址导航站搬进 Halo，站点、分类、搜索引擎与外观配置保存在 Halo 自定义模型中，并自动把**当前站点已发布的文章、独立页面、分类与标签**聚合为导航分组，与常规站点分成「常规导航 / 站内导航」两种模式由访客切换——让导航页同时成为站内内容入口，而不是一份与站点内容割裂的外链清单。外观可在后台「主题」标签页 DIY（12 套模板 + 6 色 + 圆角/卡片/密度/列数/最大宽度/背景/字体/动效/搜索框/默认深浅/访客覆盖开关，左侧调参、右侧所见即所得实时预览）。安装官方插件 **AI Foundation**（`>=1.4.0 & <2.0.0`，可选）后，还可在后台输入一句提示词，由 AI 生成「分类 + 站点」草稿，勾选后一键应用到导航；也可以在「主题」标签页输入一句描述（如「深色科技风，亮青主色，点阵背景，等宽字体，直角卡片」），让 AI 生成/调整导航样式并立即刷新预览，支持多轮追问与一键撤销。
 
 - 前台导航页：`/nav`（公开访问）
 - 后台管理：Console 左侧菜单 **工具 → 网址导航**（Halo 原生插件页面，路径 `/console/nav`，复用 Console 的组件、配色与主题变量）
@@ -11,6 +11,7 @@ Halo 2.27+ 网址导航插件：把常用网址导航站搬进 Halo，站点、�
 - 首次启用时自动创建一份中性预置配置（11 个分类、150 个常用站点、4 个搜索引擎），可在后台任意修改
 - **站内内容导航**（默认开启）：自动读取本站已发布且公开的 Post / SinglePage / Category / Tag，按「最新文章」「独立页面」「内容分类」「内容标签」分组显示在 `/nav` 的「站内导航」模式下（与「常规导航」分开，顶部一键切换、按浏览器记忆），卡片直接指向站内永久链接；后台「配置 → 站内内容导航」可逐类开关、改分组标题、限制每类条数
 - **主题 DIY**（v1.2.0）：后台「主题」标签页可自定义导航页外观——12 套模板（晨雾蓝 / 薄荷青 / 森林绿 / 藕荷紫 / 暖桃橙 / 暖沙米 / 暮光粉 / 石墨灰 / 纸白极简 / 夜航深蓝 / 霓虹赛博 / 暖木阅读）一键套用，再逐项微调浅/深色各 3 色、圆角、卡片样式、密度、宽屏列数、最大宽度、背景（渐变/纯色/网格/点阵）、字体（默认/衬线/圆体/等宽）、动效、搜索框、默认深浅与「是否允许访客在本机覆盖配色」；右侧内嵌实时预览，保存后 `/nav`、导出的 JSON 与 HTML 同步生效；旧配置（无 `theme`）继续按默认主题渲染
+- **AI 生成主题**（v1.3.0，可选，依赖 AI Foundation）：后台「主题」标签页顶部的「AI 生成样式」面板，参考应用市场「登录工坊」的 AI 设计交互——输入样式描述（或点示例：清爽浅色 / 深色科技 / 暖色阅读 / 色调微调）→ 默认语言模型只返回需要改动的样式字段（如主色、背景、圆角、卡片样式、字体、默认深浅等）→ 服务端白名单清洗并合并到当前主题 → 自动应用到本地草稿并实时刷新右侧预览 → 底部「保存」才落库；可继续追问微调（自动带入最近对话历史）、可「撤销上次 AI 调整」；配色对比度不足（主色/背景 < 4.5:1）时自动让模型修正一次，仍不足则给出警告而不阻断；AI 只能改白名单样式参数（`preset` 与「允许访客覆盖」不由 AI 改动），不接受任意 CSS/HTML/脚本/`url()`；未安装 AI Foundation 或未配置默认模型时给出明确引导，不影响其它 DIY 控件
 - **AI 创作**（可选，依赖 AI Foundation）：后台「AI 创作」标签页输入提示词（如「整理一批常用的 AI 工具网站，覆盖对话助手、AI 绘画、AI 编程与办公提效」），选择分类数量（1~12）与每分类站点数（1~60）、应用方式（追加 / 合并同名 / 替换全部），AI 返回结构化草稿后可在草稿里逐条勾选、删除，再点「应用到站点」进入本地草稿，最后仍需在底部点「保存」才会写入数据库；未安装 / 未启用 AI Foundation 或未配置默认语言模型时页面给出明确提示，不影响导航的其他功能
 
 ## 构建
@@ -22,12 +23,12 @@ cd plugin-nav
 ./gradlew build          # Windows: gradlew.bat build
 ```
 
-产物：`build/libs/plugin-nav-1.2.0.jar`（已包含 UI 资源、`extensions/` 预置对象与 pinyin4j 依赖；AI Foundation API 为 `compileOnly`，不打进 JAR）。
+产物：`build/libs/plugin-nav-1.3.0.jar`（已包含 UI 资源、`extensions/` 预置对象与 pinyin4j 依赖；AI Foundation API 为 `compileOnly`，不打进 JAR）。
 
 其他常用任务：
 
 ```bash
-./gradlew test           # Java 单元测试（NavRenderTest / NavPluginTest / RoleTemplateTest / NavAi*Test / NavThemeTest）
+./gradlew test           # Java 单元测试（NavRenderTest / NavPluginTest / RoleTemplateTest / NavAi*Test / NavThemeTest / NavAiTheme*Test）
 ./gradlew haloServer     # 需要本地 Docker，自动起 Halo 联调
 ```
 
@@ -57,10 +58,14 @@ Console 原生后台（菜单「工具 → 网址导航」），五个标签页�
 
 ![主题 DIY 标签页](docs/screenshots/06-theme-diy.png?v=20261224)
 
+「主题」标签页顶部的「AI 生成样式」面板（v1.3.0）：输入提示词让 AI 生成/调整导航样式，结果自动应用到草稿并刷新右侧预览，显示改动清单与用量，可撤销、可继续追问：
+
+![AI 生成主题](docs/screenshots/07-theme-ai.png?v=20261224)
+
 ## 安装到 Halo
 
-1. 在 [Releases](https://github.com/in12s/plugin-nav/releases) 下载最新 `plugin-nav-1.2.0.jar`，在 Halo 2.27+ 的 Console →「插件」→ 上传安装并启用。
-   - 如需使用「AI 创作」，再安装并启用官方插件 [AI Foundation](https://github.com/halo-dev/plugin-ai-foundation) `>=1.4.0 & <2.0.0`，在 AI Foundation 中配置一个语言模型并设为默认语言模型；未安装时本插件其他功能完全不受影响（`plugin.yaml` 中声明为可选依赖 `ai-foundation?`，并在应用市场标注推荐搭配应用）。
+1. 在 [Releases](https://github.com/in12s/plugin-nav/releases) 下载最新 `plugin-nav-1.3.0.jar`，在 Halo 2.27+ 的 Console →「插件」→ 上传安装并启用。
+   - 如需使用「AI 创作 / AI 生成主题」，再安装并启用官方插件 [AI Foundation](https://github.com/halo-dev/plugin-ai-foundation) `>=1.4.0 & <2.0.0`，在 AI Foundation 中配置一个支持结构化输出的语言模型并设为默认语言模型；未安装时本插件其他功能完全不受影响（`plugin.yaml` 中声明为可选依赖 `ai-foundation?`，并在应用市场标注推荐搭配应用）。
 2. 启用后访问：
    - 前台：`http://<你的站点>/nav`
    - 后台：Console 左侧菜单「工具 → 网址导航」；也可以登录 Console 后直接打开 `http://<你的站点>/console/nav`。
@@ -134,14 +139,18 @@ Group：`console.api.eunsio.github.io/v1alpha1`，前缀 `/apis/console.api.euns
 | GET | `/html` | 按当前已保存数据渲染并下载 `index.html` |
 | GET | `/ai` | AI 创作可用性（`{available, foundationEnabled, modelReady, reason}`） |
 | POST | `/ai` | 按提示词生成「分类 + 站点」草稿（一次性返回，不落库；见下） |
+| POST | `/ai-theme` | 按提示词生成/调整导航主题样式（v1.3.0；返回合并后的主题与改动清单，不落库；见下） |
 
 `POST /ai` 请求体：`{prompt, mode?: "append"|"merge"|"replace", groupCount?: 1..12, itemsPerGroup?: 1..60}`（`mode` 默认 `append`，数量超范围自动收敛）。成功返回 `{groups:[{name, items:[{name,url}]}], stats:{groups,items,dropped,duplicates}, warnings:[], dropped:[], finishReason, usage:{inputTokens,outputTokens}}`。失败返回 `{error, code}` 与对应状态码：`400 ai-prompt-invalid`（提示词不足 4 字）/ `ai-prompt-too-long`（超过 2000 字）/ `ai-bad-request`（请求体不是合法 JSON）、`400 ai-model-not-configured`（未配置默认语言模型）、`400 ai-model-unavailable`（默认模型或其供应商已停用/删除）、`400 ai-unsupported`（模型不支持结构化输出）、`503 foundation-unavailable`（未安装/未启用 AI Foundation 或版本不满足）、`422 ai-output-truncated`（输出被长度截断）/ `ai-invalid-output`（输出不符合结构要求或无可用分类）、`499 ai-cancelled`（客户端取消生成）、`504 ai-timeout`、`502 ai-provider-error` / `ai-failed`（模型服务调用失败）。
+
+`POST /ai-theme` 请求体：`{prompt, current?: NavTheme, history?: [{role: "user"|"assistant", content}]}`（`prompt` 2~2000 码点；`history` 服务端只保留最近 8 条、单条 ≤600 码点；`current` 缺省按默认主题为基准）。成功返回 `{theme, changes:[{field,label,from,to}], warnings:[], usage:{inputTokens,outputTokens}, finishReason}`：`theme` 是**合并清洗后的完整主题**（可只返回需要改动的字段，未提及字段保持 `current` 原值；`preset` 置为 `custom`；`allowVisitorOverride` 不由 AI 修改），`changes` 为按固定字段顺序生成的改动清单（中文名与中文展示值，如「圆角 标准圆角 → 大圆角」）。失败返回 `{error, code}` 与对应状态码：`400 ai-prompt-invalid`（不足 2 字）/ `ai-prompt-too-long`（超过 2000 字）/ `ai-bad-request`（请求体不是合法 JSON）、`400 ai-model-not-configured` / `ai-model-unavailable` / `ai-unsupported`、`503 foundation-unavailable`、`422 ai-no-change`（AI 未改动任何样式）/ `ai-invalid-output`（模型没有返回可用的主题样式）/ `ai-output-truncated`、`499 ai-cancelled`、`504 ai-timeout`、`502 ai-provider-error` / `ai-failed`。服务端只接受 12 个白名单样式字段（`defaultMode/light/dark/radius/card/density/columns/maxWidth/background/font/motion/showSearch`），颜色必须 `^#[0-9a-fA-F]{6}$` 并转小写，枚举/数值/布尔越界或类型错误一律忽略并 warning；返回的主题最终再由 `NavValidator.normalizeTheme` 归一。
 
 权限：超级管理员默认可访问；其他用户需要管理员在「用户 → 角色」中为其分配角色模板 **管理网址导航**（`plugin-nav-role-manage`，由 `extensions/role-template.yaml` 提供）。角色模板按最小权限授权：
 
 - `session` / `export` / `html`：`verbs: ["list"]`——Halo 的 `RequestInfoFactory` 会把「没有资源名的 GET」解析为 `list` 动词（路径里带 `{name}` 的 GET 才是 `get`），本插件这几个接口路径都没有 `{name}` 段，因此必须授予 `list`；
 - `state`：`verbs: ["list", "update"]`——读取是 `GET /state`（`list`），保存是 `PUT /state`（`update`）；
 - `ai`：`verbs: ["list", "create"]`——读取可用性是 `GET /ai`（无资源名 → `list`），生成是 `POST /ai`（集合 POST → `create`）；
+- `ai-theme`：`verbs: ["create"]`——仅 `POST /ai-theme`（集合 POST → `create`），不授予 `list`/`update`/`delete`；可用性检测复用 `GET /ai`；
 - 不授予 `patch` / `delete` / `*`；`apiGroups` 仅限 `console.api.eunsio.github.io`。
 
 已用非超级管理员账号实测（详见 `docs/MANUAL-TEST.md`）：仅分配 `plugin-nav-role-manage` 的用户登录 Console 后能看到「工具 → 网址导航」并正常读写配置；未分配角色的普通用户调用上述接口均为 403，侧边栏也没有「网址导航」入口。登录、改密、退出统一使用 Halo 账号，本插件不提供独立口令入口。
@@ -206,6 +215,9 @@ plugin-nav/
 │   ├── NavAiGateway.java        # 本插件自己的网关接口（隔离 AI Foundation 类型）
 │   ├── NavAiPrompts.java        # 系统/用户提示词与结构化输出 schema、防提示词注入
 │   ├── NavAiMapper.java         # AI 输出 → 导航草稿的第二道过滤（URL/去重/截断/告警）
+│   ├── NavAiThemePrompts.java   # AI 生成主题的系统/用户/对比度修正提示词与样式输出 schema
+│   ├── NavAiThemeMapper.java    # AI 输出 → 主题样式白名单合并、改动清单 diff、对比度问题与警告
+│   ├── NavAiThemeRequest.java / NavAiThemeResult.java
 │   ├── NavAiRequest.java / NavAiStatus.java / NavAiResult.java / NavAiRawResult.java / NavAiException.java
 ├── src/main/resources/
 │   ├── plugin.yaml
@@ -213,16 +225,18 @@ plugin-nav/
 │   ├── extensions/nav-config.yaml     # 预置分类与站点
 │   ├── extensions/role-template.yaml  # 角色模板 plugin-nav-role-manage
 │   └── web/nav.html                   # 前台导航页模板（占位符 + Halo 适配）
-├── src/test/java/io/github/eunsio/nav/ # 单元测试（NavRenderTest / NavPluginTest / RoleTemplateTest / NavAi*Test / NavThemeTest）
+├── src/test/java/io/github/eunsio/nav/ # 单元测试（NavRenderTest / NavPluginTest / RoleTemplateTest / NavAi*Test / NavThemeTest / NavAiTheme*Test）
 └── ui/                                # Console 原生插件页面（Vue 3 + @halo-dev/components）
     ├── src/index.ts                   # definePlugin：注册 /nav 路由与「工具 → 网址导航」菜单
     ├── src/views/NavAdminView.vue     # 页面骨架：VPageHeader + 五个标签页 + 保存条 + 离开保护
-    ├── src/components/                # SitesTab / SettingsTab / ThemeTab / PreviewTab / AiTab 与表单原子组件
-    ├── src/stores/ai.ts               # AI 会话状态（prompt/选项/草稿/生成中/错误）
+    ├── src/components/                # SitesTab / SettingsTab / ThemeTab（含 AI 生成样式面板） / PreviewTab / AiTab 与表单原子组件
+    ├── src/stores/ai.ts               # AI 创作会话状态（prompt/选项/草稿/生成中/错误）
+    ├── src/stores/themeAi.ts          # AI 生成主题会话状态（提示词/历史/生成中/结果/撤销快照/应用同步）
     ├── src/styles/console.css         # 复用 Console 组件类，颜色圆角取宿主 CSS 变量
-    ├── src/api/nav.ts                 # Console API 封装（state / export / html / ai）
+    ├── src/api/nav.ts                 # Console API 封装（state / export / html / ai / ai-theme）
     ├── src/utils/nav.ts               # 规范化、校验、搜索键、草稿应用（applyDraft）等纯函数
     ├── src/utils/theme.ts             # 主题模板库（12 套）、normalizeTheme、matchingPresetId、对比度与 themeKey
+    ├── src/utils/themeAi.ts           # AI 生成主题纯逻辑：提示词校验、改动摘要、历史追加/携带/回退
     └── tests/                         # Node 内置测试（node --test）
 ```
 
@@ -230,7 +244,7 @@ plugin-nav/
 
 - 本插件不收集、不上传任何用户数据，没有自建统计或埋点。
 - 页面渲染完全在 Halo 服务端完成，`/nav` 与后台页面只读取本插件自己的 `NavConfig` 对象。
-- **AI 创作（可选功能，默认不可用）**：仅当管理员安装并启用 AI Foundation、并配置了默认语言模型后，才会在后台「AI 创作」标签页把**提示词**（以及用于避免重名的**现有分类名称**）通过 AI Foundation 发送给**管理员自己在 AI Foundation 中配置的模型供应商**。请求由服务端发起（不经过访客浏览器），生成结果只返回给当前操作的管理员；插件自身不存储提示词与模型输出，也不向除该供应商以外的任何第三方发送数据；日志只记录数量/耗时/错误类型，不记录提示词与输出原文。未安装 AI Foundation 或未配置默认模型时，不会发起任何外部请求。
+- **AI 创作（可选功能，默认不可用）**：仅当管理员安装并启用 AI Foundation、并配置了默认语言模型后，才会在后台「AI 创作」标签页把**提示词**（以及用于避免重名的**现有分类名称**）通过 AI Foundation 发送给**管理员自己在 AI Foundation 中配置的模型供应商**。请求由服务端发起（不经过访客浏览器），生成结果只返回给当前操作的管理员；插件自身不存储提示词与模型输出，也不向除该供应商以外的任何第三方发送数据；日志只记录数量/耗时/错误类型，不记录提示词与输出原文。**AI 生成主题（v1.3.0，可选功能，默认不可用）**：同样仅在安装并启用 AI Foundation 且配置默认语言模型后，后台「主题」页的「AI 生成样式」才会把**样式描述、当前主题（12 个样式字段）与最近对话历史**发送给管理员自己在 AI Foundation 中配置的模型供应商；插件不存储提示词与模型输出，日志只记录改动条数/警告数/结束原因/token 用量，不记录提示词与输出原文；AI 返回内容经白名单清洗后只影响主题样式参数，不涉及导航数据与站点配置。未安装 AI Foundation 或未配置默认模型时，不会发起任何外部请求。
 - **`favicon.im` 第三方请求，默认关闭**：当后台「配置 → 基本信息 → 自动获取站点图标」被开启后，未单独设置图标的站点/搜索引擎会由访客浏览器直接向 `https://favicon.im/<域名>?size=64` 请求图标，此时访客的 IP、User-Agent 与所访问的域名会发送给该第三方服务。关闭时（默认）页面不发起任何第三方图标请求，徽标显示站点名称首字。
 - 站点图标推荐使用「更多设置 → 图标地址」自行填写 https 图片地址或上传本地图片（转换为内联 data URI 存在 Halo 中，不经过第三方）。
 - 访客在前台右上角调色板选择的配色、深浅色偏好、导航模式（常规导航 / 站内导航）只写入浏览器 `localStorage`（`nav-device-theme`、`nav-theme`、`nav-mode`），不会上传服务器；管理员在后台「主题」页配置的主题保存在站点自己的 `NavConfig` 中，不新增任何第三方请求与外部字体。
@@ -247,7 +261,7 @@ plugin-nav/
 
 ## 人工测试与审查记录
 
-审核整改期间对权限分配（超级管理员 / 仅角色模板用户 / 无角色用户 / 匿名）、站内内容聚合、配置校验、生命周期与安全自查的完整实测记录见 [`docs/MANUAL-TEST.md`](docs/MANUAL-TEST.md)，其中包含后台 UI 重构（第 7 节）、导航模式切换（第 8 节）、**AI 创作**（第 9 节）与 **主题 DIY**（第 10 节）的真实浏览器端到端验证。
+审核整改期间对权限分配（超级管理员 / 仅角色模板用户 / 无角色用户 / 匿名）、站内内容聚合、配置校验、生命周期与安全自查的完整实测记录见 [`docs/MANUAL-TEST.md`](docs/MANUAL-TEST.md)，其中包含后台 UI 重构（第 7 节）、导航模式切换（第 8 节）、**AI 创作**（第 9 节）、**主题 DIY**（第 10 节）与 **AI 生成主题**（第 11 节）的真实浏览器端到端验证。
 
 ## 卸载与数据清理
 
@@ -263,6 +277,23 @@ plugin-nav/
 - 安装、升级中遇到问题请附上 Halo 版本、插件版本与相关日志（Console → 系统 → 日志）。
 
 ## 发布验收记录
+
+### v1.3.0（AI 生成主题，2026-12-24，第十二轮）
+
+- Commit / tag：`main` 分支；`v1.3.0`（主题页 AI 生成样式）
+- 插件版本：`1.3.0`（`gradle.properties` `version` 与 JAR 文件名一致；`plugin.yaml` 无独立版本字段）
+- 制品：`build/libs/plugin-nav-1.3.0.jar`（574069 字节，sha256 `31f8737e8a8beb9ef5c5fe72c6d5bec1ea5e7fa9dbd8f017a660530263392339`）
+- 测试过的 Halo 版本：2.27.4（H2，Windows 本地，deployment 模式），搭配 AI Foundation 1.4.0（DeepSeek `deepseek-chat`）
+- 单元测试：`./gradlew clean build --offline` — Java **99** 项全过（v1.2.0 的 74 项 + 新增 `NavAiThemeMapperTest` 8、`NavAiThemePromptsTest` 6、`NavAiThemeServiceTest` 8、`NavAiEndpointTest` +3、`RoleTemplateTest` 追加 `ai-theme` 断言）；UI **34** 项全过（v1.2.0 的 27 项 + 新增 `tests/theme-ai.test.ts` 7 项）
+- 升级：通过（已安装的 `plugin-nav@1.2.0` 经后台升级接口上传为 `1.3.0`，`NavConfig/default` 数据保留，`/nav` 200）
+- 端到端（真实浏览器 CDP + 真实 DeepSeek 模型）：**46/46** 项断言通过，`exceptions: []`、`consoleErrors: []`；v1.2.0 主题 DIY 回归脚本 **61/61** 通过；RBAC 四类身份（匿名 / admin / navtester / navnobody）通过
+- 功能要点：
+  - 后端：新增 `POST /apis/console.api.eunsio.github.io/v1alpha1/ai-theme`（`NavAiEndpoint.generateTheme`）、`NavAiThemeRequest/NavAiThemeResult`、`NavAiThemePrompts`（系统提示词 8 条规则、字段说明 + 当前主题 JSON + 对话历史的用户提示词、对比度修正提示词、只含 12 个白名单字段且全部可选的结构化输出 schema）、`NavAiThemeMapper`（白名单宽容合并、固定顺序 diff 生成中文改动清单、WCAG 对比度问题/警告、容错 `{"theme":{…}}` 包裹、`ai-no-change`/`ai-invalid-output` 422）、`NavAiService.generateTheme`（提示词 2~2000 码点校验、历史截断为最近 8 条×600 码点、以 `normalizeTheme(current)` 为基准合并、对比度不足自动修正一次且修正失败保留首轮并警告、错误映射沿用现有 `asNavAiException`）；`NavConfig.Theme.copy()` 深拷贝；`NavAiThemeMapper` 不允许 AI 修改 `preset` 与 `allowVisitorOverride`；角色模板新增 `ai-theme: ["create"]`（`RoleTemplateTest` 守护最小权限）；
+  - 前端：`ThemeTab.vue` 顶部新增「AI 生成样式」卡片（状态标签/检测、未就绪降级空状态「去应用市场安装 AI Foundation」、未配置默认模型警告「去 AI Foundation 配置」、样式描述输入框计数与 `Enter` 生成/`Shift+Enter` 换行/输入法组合忽略、4 个示例 chips、生成/取消/撤销按钮、结果区改动数量与「已应用到草稿」标签、提示词摘要、改动清单、warnings、用量）；`stores/themeAi.ts` 模块级状态（切标签不丢状态不中止请求、`revision/appliedRevision` 同步结果、`undo` 快照、最近 8 条历史）；`api/nav.ts` 的 `generateAiTheme`（180s 超时 + `AbortSignal`）；`types/nav.ts` 新增主题 AI 类型；`utils/themeAi.ts` 纯逻辑（`checkThemePrompt/changeSummary/appendThemeAiHistory/historyForRequest/dropLastThemeAiTurn`）；`NavAdminView.vue` 在 409 重新加载与放弃修改时 `resetThemeAiSession()`；`console.css` 新增 AI 结果区样式；
+  - 实测：示例「深色科技」生成 8 项改动并实时刷新预览（`data-default-mode=dark`、点阵、等宽、直角、透明卡片）→ 未保存不落库 → 保存后 `/nav`、`/export` 生效；第二轮追问只改 2 项（圆角→大圆角、最大宽度→1440）；撤销恢复第一轮并移出本轮历史；短提示词 400、非法 JSON 400、注入描述被白名单拒绝且 `state` 完整、`/nav` 无注入；未配置模型仅警告不阻断 DIY；409 后 AI 会话清空；停用 AI Foundation 显示降级空状态且模板仍可套用；访客 `/nav` 回归正常；
+  - 文档与素材：`docs/MANUAL-TEST.md` 第 11 节、`docs/THEME-DIY-REQUIREMENTS.md`（FR8 第 7 项标记完成并记录实现与验收）、新增 `07-theme-ai.png` 截图、`deploy/store-assets/SUBMIT.md` 1.3.0 说明、`plugin.yaml` 描述更新。
+
+### v1.2.0（主题 DIY，2026-12-24，第十一轮）
 
 - Commit / tag：`main` 分支；`v1.2.0`（主题 DIY）
 - 插件版本：`1.2.0`（`gradle.properties` `version` 与 JAR 文件名一致；`plugin.yaml` 无独立版本字段）
@@ -314,5 +345,5 @@ plugin-nav/
 
 - 目标 Halo：`>=2.27.0`（`run.halo.tools.platform:plugin:2.27.4`，Java 21）；本地在 Halo 2.27.4 + H2 上实测通过。
 - 首次启用时创建的预置分类/站点（11 个分类、150 个站点）只是示例数据，首次初始化后即可在后台删除或替换，不影响安装与卸载。
-- AI 创作是**可选功能**：需在应用市场安装官方插件 AI Foundation（`>=1.4.0 & <2.0.0`）并在其中配置一个支持结构化输出的语言模型作为默认语言模型；未安装或未配置时，后台「AI 创作」标签页会给出明确引导文案，其余功能（`/nav`、站点/配置/主题/预览）完全不受影响。AI 生成的内容未经校验不代表开发者推荐，应用到站点前请管理员自行勾选确认。
-- 本地验证覆盖：插件安装启用与 1.0.0→1.1.0→1.2.0 升级、预置数据导入、`/nav`（含「常规导航 / 站内导航」模式切换、记忆、键盘操作、搜索过滤、空状态、窄屏、主题变量与响应式）、Console 原生后台页面（五个标签页、主题 DIY 模板/配色/形状/布局/背景/字体/开关/恢复默认/实时预览、分类/站点增删改、批量复制/移动/禁用/删除、拖拽排序、配置文件上传与校验、实时预览、导出 JSON/HTML、AI 创作生成/勾选/应用/取消/清空/三种应用方式、409 冲突、离开保护、`Ctrl+S`）、`/ai` 状态机（就绪 / 未配置模型 / 未启用 AI Foundation）、`/state` 保存/乐观锁 409/校验 400、重启后配置保留。
+- AI 创作与 AI 生成主题都是**可选功能**：需在应用市场安装官方插件 AI Foundation（`>=1.4.0 & <2.0.0`）并在其中配置一个支持结构化输出的语言模型作为默认语言模型；未安装或未配置时，后台「AI 创作」标签页与「主题」页的 AI 面板会给出明确引导文案，其余功能（`/nav`、站点/配置/主题 DIY/预览）完全不受影响。AI 生成的内容（分类、站点、主题样式）未经人工逐项校验，不代表开发者推荐；主题改动只作用于当前草稿、不点保存不生效，可随时「撤销上次 AI 调整」，应用到站点前请管理员自行确认。
+- 本地验证覆盖：插件安装启用与 1.0.0→1.1.0→1.2.0→1.3.0 升级、预置数据导入、`/nav`（含「常规导航 / 站内导航」模式切换、记忆、键盘操作、搜索过滤、空状态、窄屏、主题变量与响应式）、Console 原生后台页面（五个标签页、主题 DIY 模板/配色/形状/布局/背景/字体/开关/恢复默认/实时预览、分类/站点增删改、批量复制/移动/禁用/删除、拖拽排序、配置文件上传与校验、实时预览、导出 JSON/HTML、AI 创作生成/勾选/应用/取消/清空/三种应用方式、主题页 AI 生成样式/多轮追问/撤销/降级/未配置模型/注入防护、409 冲突、离开保护、`Ctrl+S`）、`/ai` 与 `/ai-theme` 状态机（就绪 / 未配置模型 / 未启用 AI Foundation）、`/state` 保存/乐观锁 409/校验 400、重启后配置保留。

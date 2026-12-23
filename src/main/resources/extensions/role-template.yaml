@@ -24,3 +24,7 @@ rules:
   - apiGroups: ["console.api.eunsio.github.io"]
     resources: ["ai"]
     verbs: ["list", "create"]
+  # AI 主题：POST /ai-theme 按提示词生成/修改导航主题样式（集合 POST → create）
+  - apiGroups: ["console.api.eunsio.github.io"]
+    resources: ["ai-theme"]
+    verbs: ["create"]

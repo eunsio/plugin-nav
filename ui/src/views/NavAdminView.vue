@@ -28,6 +28,7 @@ import {
 import NavIcon from "@/components/NavIcon.vue";
 import NavMenuIcon from "./NavMenuIcon.vue";
 import { resetAiSession } from "@/stores/ai";
+import { resetThemeAiSession } from "@/stores/themeAi";
 import SitesTab from "@/components/SitesTab.vue";
 import SettingsTab from "@/components/SettingsTab.vue";
 import ThemeTab from "@/components/ThemeTab.vue";
@@ -107,6 +108,7 @@ async function save() {
           dirty.value = false;
           rekey.value += 1;
           resetAiSession();
+          resetThemeAiSession();
           Toast.success("已加载最新配置");
         },
       });
@@ -122,6 +124,7 @@ function discardChanges() {
   spec.value = null;
   rekey.value += 1;
   resetAiSession();
+  resetThemeAiSession();
   void load();
 }
 

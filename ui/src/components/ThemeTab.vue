@@ -4,8 +4,8 @@
  * 左侧为模板库与参数控件（配色 / 形状与布局 / 背景与字体 / 开关），右侧内嵌实时预览。
  * 所有改动只写入本地 spec.settings.theme 并触发 dirty，沿用底部保存条落库；预览通过 postMessage 同步未保存的主题。
  */
-import { computed, onBeforeUnmount, ref, watch } from "vue";
-import { Dialog, VAlert, VButton, VCard, VSwitch } from "@halo-dev/components";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { Dialog, Toast, VAlert, VButton, VCard, VEmpty, VLoading, VSwitch } from "@halo-dev/components";
 import type { NavSpec, NavTheme, NavThemeColors, NavThemePreviewMode } from "@/types/nav";
 import {
   DEFAULT_THEME_PRESET,
@@ -16,7 +16,22 @@ import {
   normalizeTheme,
   themeOfPreset,
 } from "@/utils/theme";
+import {
+  AI_FOUNDATION_STORE_URL,
+  AI_THEME_EXAMPLES,
+  AI_THEME_PROMPT_MAX,
+  AI_THEME_PROMPT_MIN,
+  cancelThemeAi,
+  changeSummary,
+  clearThemeAiNotice,
+  loadThemeAiStatus,
+  markThemeAiApplied,
+  runThemeAi,
+  themeAiState,
+  undoThemeAi,
+} from "@/stores/themeAi";
 import { CONTEXT_PATH } from "@/api/nav";
+import { runeLength } from "@/utils/nav";
 import NavIcon from "./NavIcon.vue";
 
 const props = defineProps<{ spec: NavSpec }>();
@@ -230,6 +245,123 @@ function onFrameLoad() {
   window.setTimeout(pushTheme, 200);
 }
 
+/* ---------------- AI 生成主题 ---------------- */
+
+onMounted(() => {
+  void loadThemeAiStatus();
+  syncPendingResult();
+});
+
+const aiStatus = computed(() => themeAiState.status);
+const aiFoundationOff = computed(
+  () => !themeAiState.statusLoading && !!aiStatus.value && !aiStatus.value.foundationEnabled
+);
+const aiModelMissing = computed(
+  () =>
+    !themeAiState.statusLoading &&
+    !!aiStatus.value &&
+    aiStatus.value.foundationEnabled &&
+    !aiStatus.value.modelReady
+);
+const aiStatusBroken = computed(
+  () => !themeAiState.statusLoading && !aiStatus.value && !!themeAiState.statusError
+);
+/** 未安装/未启用 AI Foundation 时禁用输入与生成；模型未配置时仅警告但仍允许尝试。 */
+const aiInputDisabled = computed(
+  () => themeAiState.generating || aiFoundationOff.value || aiStatusBroken.value
+);
+const aiPromptLength = computed(() => runeLength(themeAiState.prompt.trim()));
+const aiPromptOver = computed(() => aiPromptLength.value > AI_THEME_PROMPT_MAX);
+const aiCanGenerate = computed(
+  () =>
+    !themeAiState.generating &&
+    !aiFoundationOff.value &&
+    !aiStatusBroken.value &&
+    !aiPromptOver.value &&
+    aiPromptLength.value >= AI_THEME_PROMPT_MIN
+);
+/** 最新结果是否已应用到当前本地主题。 */
+const aiPending = computed(() => themeAiState.revision > themeAiState.appliedRevision);
+const aiChangeSummary = computed(() => changeSummary(themeAiState.result?.changes ?? []));
+const aiUsageText = computed(() => {
+  const u = themeAiState.result?.usage;
+  if (!u || (u.inputTokens === 0 && u.outputTokens === 0)) return "";
+  return `本次用量：输入 ${u.inputTokens} / 输出 ${u.outputTokens} tokens`;
+});
+
+/** 把主题页本地 spec 里的当前主题应用到 store 的新结果（触发预览刷新与 dirty）。 */
+function syncPendingResult() {
+  if (!aiPending.value) return;
+  const result = themeAiState.result;
+  if (!result) return;
+  const next = normalizeTheme(JSON.parse(JSON.stringify(result.theme)) as Partial<NavTheme>);
+  // 访客覆盖开关属于站点策略，AI 结果不包含该字段，这里保留当前值
+  next.allowVisitorOverride = theme.value.allowVisitorOverride;
+  props.spec.settings.theme = next;
+  markThemeAiApplied();
+  markDirty();
+}
+
+function openFoundationStore() {
+  window.open(AI_FOUNDATION_STORE_URL, "_blank", "noopener");
+}
+
+function openFoundationSettings() {
+  window.open(`${CONTEXT_PATH}/console/settings?tab=plugin:ai-foundation`, "_blank", "noopener");
+}
+
+function refreshAiStatus() {
+  themeAiState.status = null;
+  void loadThemeAiStatus(true);
+}
+
+function onAiPromptInput(event: Event) {
+  themeAiState.prompt = (event.target as HTMLTextAreaElement).value;
+  clearThemeAiNotice();
+}
+
+function useAiExample(prompt: string) {
+  if (aiInputDisabled.value) return;
+  themeAiState.prompt = prompt;
+  clearThemeAiNotice();
+}
+
+function onAiPromptKeydown(event: KeyboardEvent) {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  void generateTheme();
+}
+
+async function generateTheme() {
+  if (!aiCanGenerate.value) return;
+  const ok = await runThemeAi(theme.value);
+  if (ok) {
+    syncPendingResult();
+    Toast.success(`已应用 AI 调整的样式（${themeAiState.result?.changes.length ?? 0} 项），右侧预览已更新`);
+  } else if (!themeAiState.error && !themeAiState.cancelledNotice) {
+    Toast.error("未得到可用的主题样式，请调整描述后重试");
+  }
+}
+
+function cancelThemeGeneration() {
+  cancelThemeAi();
+}
+
+function applyAiResult() {
+  if (!themeAiState.result || themeAiState.generating) return;
+  syncPendingResult();
+  Toast.success("已应用到当前草稿，请点击底部「保存」生效");
+}
+
+function undoAiApply() {
+  if (!themeAiState.undo || themeAiState.generating) return;
+  const before = undoThemeAi();
+  if (!before) return;
+  props.spec.settings.theme = before;
+  markDirty();
+  Toast.success("已撤销 AI 调整，恢复为调整前的主题（仍需保存才会生效）");
+}
+
 onBeforeUnmount(() => {
   window.clearTimeout(debounce);
 });
@@ -238,6 +370,192 @@ onBeforeUnmount(() => {
 <template>
   <div class="nav-theme">
     <div class="nav-theme-fields">
+      <!-- AI 生成样式 -->
+      <VCard title="AI 生成样式" class="nav-theme-ai">
+        <template #actions>
+          <span v-if="aiStatus?.available" class="nav-tag nav-tag--def">AI Foundation 已就绪</span>
+          <span v-else-if="aiModelMissing" class="nav-tag nav-tag--off">未配置默认模型</span>
+          <VButton size="sm" title="重新检测 AI 可用性" @click="refreshAiStatus">
+            <template #icon><NavIcon name="refresh" /></template>
+            检测
+          </VButton>
+        </template>
+
+        <div v-if="themeAiState.statusLoading && !aiStatus" class="nav-loading">
+          <VLoading />
+        </div>
+
+        <VEmpty
+          v-else-if="aiFoundationOff || aiStatusBroken"
+          :title="aiFoundationOff ? 'AI 生成样式暂不可用' : '无法检测 AI 状态'"
+          :message="
+            aiFoundationOff
+              ? aiStatus?.reason || '未安装或未启用 AI Foundation，请先在应用市场安装并启用「AI Foundation」'
+              : themeAiState.statusError || '请求失败，请稍后重试'
+          "
+        >
+          <template #actions>
+            <div class="nav-ai-empty-acts">
+              <VButton v-if="aiFoundationOff" size="sm" type="primary" @click="openFoundationStore">
+                <template #icon><NavIcon name="external" /></template>
+                去应用市场安装 AI Foundation
+              </VButton>
+              <VButton size="sm" @click="refreshAiStatus">
+                <template #icon><NavIcon name="refresh" /></template>
+                重新检测
+              </VButton>
+            </div>
+          </template>
+        </VEmpty>
+
+        <template v-else>
+          <p class="nav-card-desc">
+            描述你想要的导航页外观（例如「深色模式优先、主色亮青、点阵背景、等宽字体」），AI 会返回需要调整的样式字段并立即刷新右侧预览。
+            可以继续追问微调（如「圆角再大一点」「主色再深一些」）；改动只作用于当前草稿，点底部「保存」才会生效。
+          </p>
+
+          <VAlert
+            v-if="aiModelMissing"
+            type="warning"
+            title="AI Foundation 尚未配置默认语言模型"
+            :description="aiStatus?.reason || '前往 AI Foundation 设置配置默认语言模型后再生成，否则会提示未配置。'"
+            :closable="false"
+            class="nav-ai-alert"
+          >
+            <template #actions>
+              <VButton size="sm" @click="openFoundationSettings">去 AI Foundation 配置</VButton>
+            </template>
+          </VAlert>
+
+          <label class="nav-field">
+            <span class="nav-label">
+              样式描述
+              <em>{{ aiPromptLength }} / {{ AI_THEME_PROMPT_MAX }}</em>
+            </span>
+            <textarea
+              class="nav-textarea nav-ai-prompt nav-theme-ai-prompt"
+              :class="{ 'is-invalid': aiPromptOver }"
+              :value="themeAiState.prompt"
+              :disabled="aiInputDisabled"
+              :maxlength="AI_THEME_PROMPT_MAX"
+              rows="3"
+              placeholder="例如：做成深色科技风，深蓝背景配亮青色主色，点阵背景，等宽字体，圆角直角"
+              aria-label="样式描述"
+              @input="onAiPromptInput"
+              @keydown="onAiPromptKeydown"
+            ></textarea>
+          </label>
+
+          <div class="nav-ai-examples">
+            <span class="nav-hint nav-hint--strong">示例：</span>
+            <button
+              v-for="ex in AI_THEME_EXAMPLES"
+              :key="ex.label"
+              type="button"
+              class="nav-chip"
+              :class="{ 'is-on': themeAiState.prompt === ex.prompt }"
+              :disabled="aiInputDisabled"
+              :title="ex.prompt"
+              @click="useAiExample(ex.prompt)"
+            >
+              <span class="nav-chip-ic"><NavIcon name="sparkles" /></span>
+              <span>{{ ex.label }}</span>
+            </button>
+          </div>
+
+          <div class="nav-action-line nav-ai-actions">
+            <VButton
+              size="sm"
+              type="primary"
+              :loading="themeAiState.generating"
+              :disabled="!aiCanGenerate"
+              @click="generateTheme"
+            >
+              <template #icon><NavIcon name="sparkles" /></template>
+              {{ themeAiState.generating ? "生成中…" : themeAiState.history.length ? "继续调整" : "生成样式" }}
+            </VButton>
+            <VButton v-if="themeAiState.generating" size="sm" @click="cancelThemeGeneration">
+              <template #icon><NavIcon name="stop" /></template>
+              取消
+            </VButton>
+            <VButton
+              v-if="themeAiState.undo"
+              size="sm"
+              :disabled="themeAiState.generating"
+              @click="undoAiApply"
+            >
+              <template #icon><NavIcon name="refresh" /></template>
+              撤销上次 AI 调整
+            </VButton>
+            <span v-if="themeAiState.generating" class="nav-hint">
+              正在调用 AI Foundation 生成，约需 5~60 秒；切到其它标签页不会中断。
+            </span>
+            <span v-else class="nav-hint">按 Enter 生成，Shift+Enter 换行；AI 只会改动主题样式参数，不会改动导航数据。</span>
+          </div>
+
+          <VAlert
+            v-if="themeAiState.error"
+            type="error"
+            title="生成失败"
+            :description="themeAiState.error"
+            :closable="false"
+            class="nav-ai-alert nav-theme-ai-feedback"
+          />
+          <VAlert
+            v-else-if="themeAiState.cancelledNotice"
+            type="info"
+            title="已取消生成"
+            description="已中止本次请求，当前主题与之前的对话（如有）保持不变。"
+            :closable="false"
+            class="nav-ai-alert nav-theme-ai-feedback"
+          />
+
+          <div v-if="themeAiState.result" class="nav-theme-ai-result">
+            <div class="nav-theme-ai-resulthead">
+              <span class="nav-label">AI 调整结果</span>
+              <span class="nav-tag nav-tag--muted">{{ themeAiState.result.changes.length }} 项改动</span>
+              <span v-if="!aiPending" class="nav-tag nav-tag--def">已应用到草稿</span>
+              <span v-if="themeAiState.result.finishReason && themeAiState.result.finishReason !== 'STOP'" class="nav-tag nav-tag--off">
+                结束原因：{{ themeAiState.result.finishReason }}
+              </span>
+              <VButton
+                v-if="aiPending"
+                size="sm"
+                type="primary"
+                :disabled="themeAiState.generating"
+                @click="applyAiResult"
+              >
+                <template #icon><NavIcon name="check" /></template>
+                应用到草稿
+              </VButton>
+            </div>
+            <p class="nav-hint nav-theme-ai-prompttext">「{{ themeAiState.lastPrompt }}」：{{ aiChangeSummary }}</p>
+            <ul class="nav-theme-ai-changes">
+              <li v-for="c in themeAiState.result.changes" :key="c.field">
+                <span class="nav-theme-ai-field">{{ c.label }}</span>
+                <span class="nav-theme-ai-from">{{ c.from }}</span>
+                <span class="nav-theme-ai-arrow" aria-hidden="true">→</span>
+                <span class="nav-theme-ai-to">{{ c.to }}</span>
+              </li>
+            </ul>
+            <VAlert
+              v-if="themeAiState.result.warnings.length"
+              type="warning"
+              title="提示"
+              :closable="false"
+              class="nav-ai-alert"
+            >
+              <ul class="nav-ai-warn-list">
+                <li v-for="(w, i) in themeAiState.result.warnings" :key="i">{{ w }}</li>
+              </ul>
+            </VAlert>
+            <p v-if="aiUsageText" class="nav-hint nav-theme-ai-usage">
+              {{ aiUsageText }}；结果已自动应用到当前草稿，可点「撤销上次 AI 调整」恢复，或继续输入调整。
+            </p>
+          </div>
+        </template>
+      </VCard>
+
       <!-- 模板库 -->
       <VCard title="主题模板">
         <p class="nav-card-desc">选一套模板即可整体切换配色、形状与布局，套用后仍可在下方逐项微调。</p>

@@ -82,6 +82,15 @@ class RoleTemplateTest {
         assertFalse(aiVerbs.contains("update") || aiVerbs.contains("delete") || aiVerbs.contains("patch")
                 || aiVerbs.contains("*"),
             "ai 资源不应授予未使用的动词或通配符");
+
+        @SuppressWarnings("unchecked")
+        java.util.Set<String> aiThemeVerbs = (java.util.Set<String>) console.get("ai-theme");
+        assertTrue(aiThemeVerbs != null, "缺少 ai-theme 资源权限");
+        assertTrue(aiThemeVerbs.contains("create"), "POST /ai-theme 生成主题是集合 POST，需要 create 动词");
+        assertFalse(aiThemeVerbs.contains("list") || aiThemeVerbs.contains("update")
+                || aiThemeVerbs.contains("delete") || aiThemeVerbs.contains("patch")
+                || aiThemeVerbs.contains("*"),
+            "ai-theme 资源只用于 POST 生成，不应授予其它动词或通配符");
     }
 
     @Test

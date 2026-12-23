@@ -1,8 +1,8 @@
 # plugin-nav 导航主题样式 DIY 自定义 —— 需求分析
 
-> 状态：**已实现并验证（P0 MVP，v1.2.0）**。调研基线：`in12s/plugin-nav` 提交 `5744073`（`v1.1.0`：AI 创作 + 四个后台标签页）；实现见 `v1.2.0`（提交见仓库历史），端到端实测 61/61 项通过（详见 `docs/MANUAL-TEST.md` 第 10 节），验收清单见 §10。
-> 已确认范围：P0 全量参数（6 色 + 圆角 + 卡片样式 + 密度 + 列数 + 最大宽度 + 背景纹理 + 字体 + 动效 + 搜索框 + 默认深浅 + 访客覆盖开关）；独立「主题」标签页（`站点 / 配置 / 主题 / 预览 / AI 创作`）；访客调色板保留且可由 `allowVisitorOverride` 关闭；版本 `1.2.0`，AI 生成主题放 P1，若 `1.1.0` 尚未提交应用市场则合并为 `1.2.0` 一次提交。
-> 范围：把当前「访客本机配色偏好」升级为「站点管理员可持久化配置的导航主题（配色 + 形状 + 布局 + 背景 + 字体 + 动效 + 访客覆盖策略）」，并在 Console 提供所见即所得的 DIY 面板。
+> 状态：**已实现并验证（P0 v1.2.0 + AI 生成主题 v1.3.0）**。调研基线：`in12s/plugin-nav` 提交 `5744073`（`v1.1.0`：AI 创作 + 四个后台标签页）；P0 手工 DIY 见 `v1.2.0`（端到端实测 61/61 项，`docs/MANUAL-TEST.md` 第 10 节，验收清单见 §10）；**AI 生成主题已提前交付于 `v1.3.0`**（原 P1 第 7 项：提示词 → AI 生成/调整样式 → 实时预览 → 不自动保存，端到端 46/46 项，见 `docs/MANUAL-TEST.md` 第 11 节，验收清单见 §11）。
+> 已确认范围：P0 全量参数（6 色 + 圆角 + 卡片样式 + 密度 + 列数 + 最大宽度 + 背景纹理 + 字体 + 动效 + 搜索框 + 默认深浅 + 访客覆盖开关）；独立「主题」标签页（`站点 / 配置 / 主题 / 预览 / AI 创作`）；访客调色板保留且可由 `allowVisitorOverride` 关闭；版本 `1.2.0` 已发布，`1.3.0`（AI 生成主题）亦已实现并发布。
+> 范围：把当前「访客本机配色偏好」升级为「站点管理员可持久化配置的导航主题（配色 + 形状 + 布局 + 背景 + 字体 + 动效 + 访客覆盖策略）」，并在 Console 提供所见即所得的 DIY 面板；`v1.3.0` 起在主题页提供「AI 生成样式」对话面板（提示词生成/多轮调整/一键撤销/对比度自动修正，参考应用市场「登录工坊」的 AI 设计交互）。
 
 ---
 
@@ -46,7 +46,7 @@
 - 不做页面搭建器：不能拖拽排序区块、不能增删 HTML 结构、不能写自定义 CSS/HTML/JS。
 - 不上传字体、不加载外部字体/CDN、不支持 `url()` 背景图片（P1 再评估内置纹理之外的自定义背景）。
 - 不做「多套主题方案」的命名保存与按时间/节日切换（P1/P2）。
-- 不做 AI 生成主题（P1，复用 AI Foundation 结构化输出）。
+- ~~不做 AI 生成主题（P1，复用 AI Foundation 结构化输出）~~ → **已在 `v1.3.0` 实现**（见 §5 FR8 第 7 项与 §11）。仍不做的事：不让 AI 直接输出 CSS/HTML/JS，不做对话式生成主题「内容/站点」，不引入新的 AI 依赖（仅复用既有 AI Foundation 可选依赖）。
 - 不改 `NavConfig` 的 `groups`/`engines`/`siteContent`/`iconMode` 行为，不改前台安全模型与站点图标首字徽标策略。
 
 ---
@@ -233,7 +233,12 @@
 4. 多套主题方案保存与切换（需新模型或 `themes[]`；涉及命名、删除、默认项）。
 5. 按导航模式（常规 / 站内）或按 `prefers-color-scheme` 差异化形状参数；深浅模式锁定（不允许访客切 `#theme`）。
 6. 更多布局：列表式 / 紧凑行式 / 居中窄栏；卡片内图标形状（圆/方/隐藏）。
-7. AI 生成主题：提示词 → `theme` JSON（复用 AI Foundation 结构化输出，与 AI 创作标签页并列或作为「主题」页的按钮；需人工测试与 `#46` 说明）。
+7. **AI 生成主题（已完成，`v1.3.0`，提前于 P1 交付）**：提示词 → AI 生成/调整 `theme` 参数 → 合并到草稿并实时预览。实现要点：
+   - **接口**：`POST /console.api.eunsio.github.io/v1alpha1/ai-theme`，请求 `{prompt, current, history[]}`，响应 `{theme, changes[], warnings[], usage, finishReason}`；可用性复用 `GET /ai`；新增权限资源 `ai-theme: ["create"]`（资源级授权，不授 list/update/delete/patch），仍复用 AI Foundation 可选依赖与 `NavAiBridge` 错误映射。
+   - **白名单与合并**：服务端 `NavAiThemeMapper` 只接受 12 个样式字段（`defaultMode/light/dark/radius/card/density/columns/maxWidth/background/font/motion/showSearch`），拒绝 `preset`/`allowVisitorOverride`，未知键与非法值一律忽略并计入 `warnings`；以 `normalizeTheme(current)` 为基线合并后 `diff` 出中文改动清单；无改动返回 422 `ai-no-change`，非对象返回 422 `ai-invalid-output`。
+   - **对比度**：`contrastIssues` 命中（< 4.5:1）时自动让模型修正一次（温度 0.15），修正失败保留首次结果并附提示；3.0~4.5 给「略低」警告，< 3.0 给「偏低」警告。
+   - **交互**：主题页左侧模板/控件下方新增 AI 对话面板（示例提示词、Enter 生成 / Shift+Enter 换行、生成中可取消、历史最近 8 条多轮追问、结果改动列表与「已应用到草稿」、一键撤销回到生成前并回退历史）；生成结果只写入本地草稿并 `markDirty()`，**不自动保存**，仍由底部「保存」落库；409 重载/放弃修改时清空 AI 会话；未装 AI Foundation → 降级为空态卡片不影响手工 DIY，未配置默认模型 → 警告条 + 跳转 AI Foundation 设置。
+   - **测试**：Java `NavAiThemeMapperTest`(8) / `NavAiThemePromptsTest`(6) / `NavAiThemeServiceTest`(8) + `NavAiEndpointTest`(+3) + `RoleTemplateTest` 断言；UI `tests/theme-ai.test.ts`(7)；端到端 `theme-ai-e2e.mjs` 46/46（真实模型）与 RBAC 验证，详见 `docs/MANUAL-TEST.md` 第 11 节与 §11 验收清单。
 8. 站点 `tint` 自动按主题色协调。
 
 ### FR9（P2，远期）
@@ -256,7 +261,7 @@
 | **一致性** | 后台预览、主题页预览、`/nav` 真实访问三处必须呈现同一结果；主题→变量映射规则见 §5 FR2 表格，Java 与 `nav.html` 各自实现但共用同一字段命名与默认值，由单测锁定。 |
 | **可维护** | 改动集中在 `NavConfig.Theme`、`NavValidator.normalizeTheme`、`NavRender.themeCSS/themeAttrs`、`nav.html` 的主题 JS 与 CSS 变量、`ThemeTab.vue`、`utils/theme.ts`、`types/nav.ts`；不侵入站点/分组/AI 逻辑。 |
 | **可测试** | Java：`NavThemeTest` 覆盖默认主题输出、各枚举分支变量、非法值回落、`theme==null` 兼容、属性占位符、`/export` 含主题；UI：`tests/theme.test.ts` 覆盖默认值、模板套用、`columns/maxWidth` 归一、非法颜色过滤、对比度计算、`settingsKey` 含主题。 |
-| **审核** | 无新权限、无新外部域、无新依赖；新功能截图与说明补充；若后续做 AI 生成主题，按 `#46` 补人工测试说明。 |
+| **审核** | 手工 DIY 无新权限、无新外部域、无新依赖；AI 生成主题（`v1.3.0`）新增资源级权限 `ai-theme: ["create"]`（仅 `create`），复用既有可选依赖 `ai-foundation >=1.4.0 & <2.0.0` 与默认模型配置，不新增外部域；已按 `#46` / 审核指南补充人工测试说明（MANUAL-TEST 第 11 节与 SUBMIT 的 v1.3.0 审核说明）与截图 `07-theme-ai.png`。 |
 
 ---
 
@@ -289,7 +294,7 @@
 7. 文档与素材：README、`docs/MANUAL-TEST.md` 第 10 节、`deploy/store-assets/SUBMIT.md`、`plugin.yaml` 版本 `1.2.0`、`gradle.properties`、截图 `06-theme-diy.png`（及重拍 `01` 若默认外观有变）、`docs/screenshots/` 同步。**默认主题输出不变，`01/02` 无需重拍**。
 8. 版本与发布：`1.2.0`；完成实测后提交、推送、发 Release 并更新上架材料（若 `1.1.0` 尚未提交应用市场，建议合并为 `1.2.0` 一次提交）。
 
-**P1**：FR8 第 1~8 项（导入/导出主题 JSON、随机配色、自定义字体栈、多套方案、按模式差异、更多布局、AI 生成主题、站点 tint 协调）。
+**P1**：FR8 第 1~8 项（导入/导出主题 JSON、随机配色、自定义字体栈、多套方案、按模式差异、更多布局、~~AI 生成主题~~（已提前于 `v1.3.0` 交付）、站点 tint 协调）。
 
 **P2**：FR9（节日定时主题、主题市场、高级 CSS 变量）。
 
@@ -320,7 +325,7 @@
 | Q2 | 访客本机调色板的去留 | **站点主题为默认，访客本机配色仍可覆盖（默认允许）；新增开关可关闭并隐藏入口** | 直接移除访客调色板（不推荐，功能倒退） |
 | Q3 | P0 覆盖的参数范围 | **全部包含**：6 色 + 圆角 + 卡片样式 + 密度 + 列数 + 最大宽度 + 背景纹理 + 字体族 + 动效 + 搜索框显隐 + 默认深浅模式 + 访客覆盖开关 | 仅配色 + 圆角 + 密度（更小但谈不上「DIY 主题」）；或先做配色 + 模板，形状放 P1 |
 | Q4 | 是否允许自定义 CSS / 上传字体 | **P0 不做**（安全、审核与注入面）；P1 评估仅开放「自定义字体栈」 | P0 就做自定义 CSS（需沙箱/csp 论证，不建议） |
-| Q5 | 是否 P0 接 AI 生成主题 | **P1**（先把主题模型与预览打磨稳；AI 创作标签页已负责内容生成） | P0 一起做（范围与测试量明显增大） |
+| Q5 | 是否 P0 接 AI 生成主题 | **P1**（先把主题模型与预览打磨稳；AI 创作标签页已负责内容生成）。**后续用户明确要求「输入提示词即生成导航样式（参考登录工坊）」，故在 `v1.3.0` 提前实现**（见 FR8 第 7 项与 §11） | P0 一起做（范围与测试量明显增大） |
 | Q6 | 是否保存多套主题方案 | **P1**（P0 单一 `theme` + 模板库 + `/export` JSON 备份） | P0 就做多方案（要新模型/数组与切换 UI） |
 | Q7 | 深色模式控制 | **`defaultMode` 只定首访默认，访客仍可点右上角切换（延续现状）**；「完全锁定」放 P1 | P0 加锁定开关 |
 | Q8 | 主题页内预览的深浅预览开关 | **有**：`浅色 / 深色 / 跟随系统`，只影响预览 iframe，不写库 | 不加（只能看跟随系统的效果） |
@@ -342,3 +347,22 @@
 - [x] 安全：主题 JSON 注入 `</style><script>`、`url(javascript:...)`、非 hex 颜色均不生效（服务端不输出、前台不接收）；`__NAV_THEME_ATTRS__` 输出仅含白名单常量。
 - [x] 测试：Java 新增 `NavThemeTest` 全过且基线 67 → 只增不减；UI `tests/theme.test.ts` 全过且基线 19 → 只增不减；`gradle clean build --offline` 成功。
 - [x] 文档与素材：README / MANUAL-TEST 第 10 节 / SUBMIT / `plugin.yaml` `1.2.0` / `06-theme-diy.png` 截图（1414×900）同步；隐私说明无新增第三方请求。
+
+---
+
+## 11. AI 生成主题（v1.3.0）验收清单（已实现，逐项核对通过）
+
+- [x] 入口与可用性：主题页左侧手工控件下方可见「AI 生成样式」卡片；`GET /ai` 就绪时显示「AI Foundation 已就绪」、4 条示例提示词、字数计数 `0 / 2000`、输入不足 2 字时禁用生成；未安装/停用 AI Foundation 时显示空态卡片（安装 / 重新检测按钮），手工模板与控件仍可用。
+- [x] 提示词生成：点示例「深色科技」约 1~2 秒完成，展示「生成中…」与「取消」按钮；完成后结果区显示改动数标签、「已应用到草稿」、结束原因、提示词摘要、逐项中文改动列表与用量；首次示例生成 8 项改动（`defaultMode/light/dark/radius/card/background/font` 等）。
+- [x] 实时预览：生成后右侧 iframe 立即变为深色点阵等宽无边框卡片（`data-default-mode=dark`、`data-bg=dots`、`font=mono`、`--panel-radius:0px`、`--card-bg:transparent`），**不自动保存**：`GET /state` 仍为 `rev=1, theme=null`，页面处于未保存（dirty）态。
+- [x] 保存生效：点保存后 `rev 1→2`，`theme.preset=custom` 且落库 `defaultMode=dark/background=dots/font=mono/radius=none/card=ghost`；`/nav` 与 `/export` 与预览一致。
+- [x] 多轮追问：第二轮「把圆角调大一点，最大宽度放宽到 1440」只返回 2 项改动（圆角 直角→大圆角、最大宽度 1120px→1440px），历史随请求携带，预览 `--panel-radius:26px`、`--page-max:1440px`。
+- [x] 一键撤销：撤销第二轮后回到第一轮外观（`0px / 1120px`）、结果区清空、按钮回到「继续调整」、历史末尾一轮被弹出；保存后 `rev=3`。
+- [x] 白名单与注入：模型返回未知键 / 非白名单字段（`preset`、`allowVisitorOverride`）一律忽略并计 `warnings`；注入描述（让 AI 输出 `</style><script>` / `url()` / 自定义 CSS）无改动时返回 422 `ai-no-change`，`/nav` 不出现任何注入；非法值回落原值。
+- [x] 对比度自动修正：`contrastIssues` 命中（< 4.5:1）时以温度 0.15 让模型修正一次；修正成功采用修正结果，修正失败保留首次结果并追加提示与对比度警告；`3.0~4.5` 提示「略低」、`< 3.0` 提示「偏低」（`NavAiThemeServiceTest` 覆盖）。
+- [x] 请求校验：提示词 < 2 字返回 400 `ai-prompt-invalid`、> 2000 字返回 400 `ai-prompt-too-long`、非法 JSON 返回 400 `ai-bad-request`、非对象模型输出 422 `ai-invalid-output`；历史仅保留最近 8 条且 role 仅 `user/assistant`、单条 ≤600 字。
+- [x] 降级：未配置默认模型 → 结果区上方警告条 +「去 AI Foundation 配置」，输入与示例仍可用；停用 AI Foundation → `/ai` `available:false`，主题页 AI 卡片为空态，模板/手工 DIY 不受影响；重新启用后恢复「已就绪」。
+- [x] 409 冲突：另一窗口保存导致 `rev` 变化后，本页保存弹冲突弹窗；选「重新加载」后 AI 会话与历史清空、面板仍就绪、`allowVisitorOverride` 等字段与最新已保存值一致、数据完整（11 分组 / 150 站点）。
+- [x] RBAC：`ai-theme` 仅授 `create`；管理员与拥有 `plugin:plugin-nav:manage` 的测试账号可调 `GET /ai` 与 `POST /ai-theme`；无权限账号对两接口均 403；匿名请求被重定向到登录页。
+- [x] 回归：主题 DIY `theme-e2e.mjs` 61/61 通过；访客 `/nav` 无 AI/注入痕迹、默认晨雾蓝（`--accent-light:#3b5bfd`）、调色板可见、卡片 ≥150；Java 单测 99 项、UI 单测 34 项全过；`gradle clean build --offline` 成功。
+- [x] 文档与素材：`plugin.yaml` 描述更新、`README.md`（接口/权限/目录/隐私/验收记录）、`docs/MANUAL-TEST.md` 第 11 节、`deploy/store-assets/SUBMIT.md`（v1.3.0 审核说明、截图、自查清单）、截图 `07-theme-ai.png` 归档。

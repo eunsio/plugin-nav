@@ -1,6 +1,7 @@
 # plugin-nav 接入 Halo AI Foundation —— AI 创作需求分析
 
 > 状态：**已按推荐方案（P0 MVP）实现并验证**，对应 `v1.1.0`；实现与实测记录见 [`MANUAL-TEST.md`](MANUAL-TEST.md) 第 9 节，功能说明见仓库根 `README.md`。原始调研基于 `eunsio/plugin-nav` 提交 `7c14bed`（v1.0.0 审核整改版 + 双导航模式）。
+> 后续扩展（`v1.3.0`）：除本方案的「AI 创作」（提示词 → 分类与站点草稿）外，另新增独立接口 `POST /ai-theme`（同权限组，资源级权限 `ai-theme: ["create"]`），在后台「主题」标签页用提示词生成/调整导航**样式（主题参数）**；复用 `GET /ai` 可用性检测、`NavAiBridge` 结构化输出与错误映射，不改变本方案已有接口与行为，详见 `THEME-DIY-REQUIREMENTS.md` §5 FR8 第 7 项与 `MANUAL-TEST.md` 第 11 节。
 > 调研对象：`halo-dev/plugin-ai-foundation`（GPL-3.0，应用市场 `app-acslk9nu`），调研时已确认的事实：v1.4.0 `requires: ">=2.26.0"`、v1.5.0/main `requires: ">=2.28.0"`；Maven Central `run.halo.aifoundation:api` 最新 `1.4.0`；npm `@halo-dev/ai-foundation-sdk` 最新 `1.1.0`。
 
 ---

@@ -9,8 +9,17 @@
  * 而本插件接口错误体是 { error: "中文" }，不 mute 会与页面自己的提示重复。
  */
 import { axiosInstance } from "@halo-dev/api-client";
-import type { NavAiRequest, NavAiResult, NavAiStatus, NavSpec } from "@/types/nav";
+import type {
+  NavAiRequest,
+  NavAiResult,
+  NavAiStatus,
+  NavAiThemeChange,
+  NavAiThemeRequest,
+  NavAiThemeResult,
+  NavSpec,
+} from "@/types/nav";
 import { normalizeSpec } from "@/utils/nav";
+import { normalizeTheme } from "@/utils/theme";
 
 export const CONSOLE_API_BASE = "/apis/console.api.eunsio.github.io/v1alpha1";
 
@@ -239,5 +248,45 @@ export async function generateAiDraft(
     const apiError = toApiError(error);
     if (isAiCancelled(apiError)) throw apiError;
     throw apiError;
+  }
+}
+
+/* ---------------- AI 生成主题 ---------------- */
+
+/** 主题生成最多调用模型两次（对比度不足时自动修正一次），放宽超时避免宿主 axios 提前中断。 */
+const AI_THEME_TIMEOUT = 180_000;
+
+/** POST /ai-theme：按提示词生成/修改主题样式。失败抛 NavApiError（中文提示）。 */
+export async function generateAiTheme(
+  input: NavAiThemeRequest,
+  signal?: AbortSignal
+): Promise<NavAiThemeResult> {
+  try {
+    const res = await axiosInstance.post(`${CONSOLE_API_BASE}/ai-theme`, input, {
+      ...(SILENT as object),
+      timeout: AI_THEME_TIMEOUT,
+      signal,
+    });
+    const body = (res.data ?? {}) as Partial<NavAiThemeResult>;
+    const changes: NavAiThemeChange[] = Array.isArray(body.changes)
+      ? body.changes.map((c) => ({
+          field: String(c?.field ?? ""),
+          label: String(c?.label ?? ""),
+          from: String(c?.from ?? ""),
+          to: String(c?.to ?? ""),
+        }))
+      : [];
+    return {
+      theme: normalizeTheme(body.theme ?? null),
+      changes,
+      warnings: Array.isArray(body.warnings) ? body.warnings.map(String) : [],
+      usage: {
+        inputTokens: Number(body.usage?.inputTokens ?? 0),
+        outputTokens: Number(body.usage?.outputTokens ?? 0),
+      },
+      finishReason: String(body.finishReason ?? ""),
+    };
+  } catch (error) {
+    throw toApiError(error);
   }
 }

@@ -620,6 +620,36 @@ public class NavConfig extends AbstractExtension {
         public void setAllowVisitorOverride(boolean allowVisitorOverride) {
             this.allowVisitorOverride = allowVisitorOverride;
         }
+
+        /** 深拷贝（不共享 light/dark 引用），用于把主题安全复制到提示词、草稿与响应中。 */
+        public Theme copy() {
+            Theme t = new Theme();
+            t.preset = preset;
+            t.defaultMode = defaultMode;
+            t.light = copyColors(light);
+            t.dark = copyColors(dark);
+            t.radius = radius;
+            t.card = card;
+            t.density = density;
+            t.columns = columns;
+            t.maxWidth = maxWidth;
+            t.background = background;
+            t.font = font;
+            t.motion = motion;
+            t.showSearch = showSearch;
+            t.allowVisitorOverride = allowVisitorOverride;
+            return t;
+        }
+
+        private static ThemeColors copyColors(ThemeColors src) {
+            ThemeColors c = new ThemeColors();
+            if (src != null) {
+                c.accent = src.accent;
+                c.bgTop = src.bgTop;
+                c.bgBottom = src.bgBottom;
+            }
+            return c;
+        }
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

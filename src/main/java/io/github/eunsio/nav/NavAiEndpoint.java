@@ -18,7 +18,8 @@ import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
 
 /**
- * AI 创作的 Console API：GET /ai 查询可用性，POST /ai 生成导航草稿。
+ * AI 能力（AI 创作 / AI 主题）的 Console API：GET /ai 查询可用性，POST /ai 生成导航草稿，
+ * POST /ai-theme 按提示词生成/修改导航主题样式。
  * 与 {@link NavConsoleEndpoint} 共用组 console.api.eunsio.github.io/v1alpha1，权限由角色模板 ai: [list, create] 控制。
  */
 @Component
@@ -42,6 +43,7 @@ public class NavAiEndpoint implements CustomEndpoint {
         return RouterFunctions.route()
             .GET("/ai", this::status)
             .POST("/ai", this::generate)
+            .POST("/ai-theme", this::generateTheme)
             .build();
     }
 
@@ -62,6 +64,20 @@ public class NavAiEndpoint implements CustomEndpoint {
             .onErrorResume(NavAiException.class, e -> error(e.getStatus(), e.getCode(), messageOf(e)))
             .onErrorResume(e -> {
                 log.warn("Nav AI endpoint failed: {}", e.getClass().getSimpleName());
+                return error(HttpStatus.BAD_GATEWAY.value(), "ai-failed", "模型服务调用失败，请稍后重试或查看 AI Foundation 日志");
+            });
+    }
+
+    private Mono<ServerResponse> generateTheme(ServerRequest request) {
+        return request
+            .bodyToMono(NavAiThemeRequest.class)
+            .onErrorMap(e -> !(e instanceof NavAiException), e -> new NavAiException(
+                HttpStatus.BAD_REQUEST, "ai-bad-request", "请求格式不正确"))
+            .flatMap(service::generateTheme)
+            .flatMap(NavAiEndpoint::ok)
+            .onErrorResume(NavAiException.class, e -> error(e.getStatus(), e.getCode(), messageOf(e)))
+            .onErrorResume(e -> {
+                log.warn("Nav AI theme endpoint failed: {}", e.getClass().getSimpleName());
                 return error(HttpStatus.BAD_GATEWAY.value(), "ai-failed", "模型服务调用失败，请稍后重试或查看 AI Foundation 日志");
             });
     }
