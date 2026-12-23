@@ -16,6 +16,7 @@ import type {
   NavSiteContent,
   NavSpec,
 } from "@/types/nav";
+import { normalizeTheme } from "./theme.ts";
 
 export const MAX_GROUPS = 30;
 export const MAX_ITEMS_PER_GROUP = 60;
@@ -245,6 +246,7 @@ export function normalizeSpec(raw: Partial<NavSpec> | null | undefined): NavSpec
         }))
       : [],
     siteContent: normalizeSiteContent(s.siteContent),
+    theme: normalizeTheme(s.theme),
   };
   const groups: NavGroup[] = Array.isArray(src.groups)
     ? src.groups.map((g) => ({
@@ -379,6 +381,7 @@ export function syncSpecInPlace(target: NavSpec, next: NavSpec): void {
   s.faviconEnabled = ns.faviconEnabled;
   s.engines = ns.engines.map((e) => ({ ...e }));
   Object.assign(s.siteContent, ns.siteContent);
+  s.theme = normalizeTheme(ns.theme);
 
   const sameShape =
     target.groups.length === next.groups.length &&

@@ -87,7 +87,8 @@ public class NavRender {
 
         Map<String, String> vars = new HashMap<>();
         vars.put("__NAV_TITLE__", esc(settings.getTitle()));
-        vars.put("__NAV_THEME_CSS__", themeCSS());
+        vars.put("__NAV_THEME_CSS__", themeCSS(settings));
+        vars.put("__NAV_THEME_ATTRS__", themeAttrs(settings));
         String brandHref = footerFirstUrl(settings.getFooter());
         vars.put("__NAV_BRAND_HREF__", brandHref.isEmpty() ? "" : " href=\"" + escAttr(brandHref) + "\"");
         vars.put("__NAV_LOGO__", escAttr(resolvedLogo(settings)));
@@ -621,6 +622,18 @@ public class NavRender {
 
     /** 默认配色与基础 CSS 变量（固定晨雾蓝，与前台 PRESETS 第一项一致）。 */
     public static String themeCSS() {
+        return themeCSS(null);
+    }
+
+    /**
+     * 按站点主题输出 CSS 变量（:root 与 [data-theme="dark"]）。主题为空或字段非法时回落默认值；
+     * 只输出白名单枚举与 #rrggbb 颜色，不接受任何用户输入的 CSS 片段。
+     */
+    public static String themeCSS(NavConfig.Settings settings) {
+        NavConfig.Theme theme = NavValidator.normalizeTheme(settings == null ? null : settings.getTheme());
+        NavConfig.ThemeColors light = theme.getLight();
+        NavConfig.ThemeColors dark = theme.getDark();
+
         String tile = "#ffffff";
         String tileBd = "rgba(17,19,23,.16)";
         String tileShadow = "0 1px 2px rgba(17,19,23,.06)";
@@ -629,17 +642,88 @@ public class NavRender {
         String darkTileBd = "rgba(255,255,255,.10)";
         String darkLetter = "#c6cedb";
         String darkShadow = "none";
+        // 卡片样式：soft 为现状（半透明底），outline 透明底+描边，solid 实底，ghost 无底无边
+        String cardBg = "color-mix(in srgb, var(--text) 3.2%, transparent)";
+        String cardBd = "transparent";
+        if ("outline".equals(theme.getCard())) {
+            cardBg = "transparent";
+            cardBd = "var(--line)";
+        } else if ("solid".equals(theme.getCard())) {
+            cardBg = "var(--surface)";
+            cardBd = "var(--line)";
+        } else if ("ghost".equals(theme.getCard())) {
+            cardBg = "transparent";
+            cardBd = "transparent";
+        }
+        // 圆角：none / sm / md / lg（panel / card / badge）
+        String panelRadius = "18px";
+        String cardRadius = "12px";
+        String badgeRadius = "11px";
+        if ("none".equals(theme.getRadius())) {
+            panelRadius = "0px";
+            cardRadius = "0px";
+            badgeRadius = "0px";
+        } else if ("sm".equals(theme.getRadius())) {
+            panelRadius = "12px";
+            cardRadius = "8px";
+            badgeRadius = "8px";
+        } else if ("lg".equals(theme.getRadius())) {
+            panelRadius = "26px";
+            cardRadius = "20px";
+            badgeRadius = "18px";
+        }
+        // 密度：compact / normal / cozy
+        String panelPad = "16px 20px 20px";
+        String cardMinH = "54px";
+        String gridGap = "7px";
+        if ("compact".equals(theme.getDensity())) {
+            panelPad = "12px 16px 16px";
+            cardMinH = "46px";
+            gridGap = "6px";
+        } else if ("cozy".equals(theme.getDensity())) {
+            panelPad = "20px 26px 26px";
+            cardMinH = "62px";
+            gridGap = "10px";
+        }
+        // 列数：0 表示自动（5 列）
+        int cols = theme.getColumns() == 0 ? 5 : theme.getColumns();
+        // 字体栈（只使用系统字体，不加载外部资源）
+        String fontBody;
+        switch (theme.getFont()) {
+            case "serif" -> fontBody = "Georgia,\"Times New Roman\",\"Songti SC\",\"SimSun\",serif";
+            case "round" -> fontBody = "ui-rounded,\"SF Pro Rounded\",\"PingFang SC\",\"Microsoft YaHei\",system-ui,sans-serif";
+            case "mono" -> fontBody = "ui-monospace,\"SF Mono\",\"JetBrains Mono\",\"Cascadia Mono\",Consolas,\"Microsoft YaHei\",monospace";
+            default -> fontBody = "system-ui,-apple-system,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif";
+        }
+        // 背景纹理：gradient（现状）/ plain（纯色）/ grid（细网格）/ dots（点阵）；只输出常量
+        String bgPattern;
+        String bgPatternSize = "auto, auto, auto";
+        switch (theme.getBackground()) {
+            case "plain" -> bgPattern = "none";
+            case "grid" -> bgPattern = "repeating-linear-gradient(0deg, transparent 0 23px, var(--bg-line) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--bg-line) 23px 24px)";
+            case "dots" -> {
+                bgPattern = "radial-gradient(var(--bg-line) 1.1px, transparent 1.2px)";
+                bgPatternSize = "18px 18px, auto, auto";
+            }
+            default -> bgPattern = "none";
+        }
+        String bgGrad = "radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-light) 15%, transparent), transparent 62%), linear-gradient(170deg, var(--g-light-a) 0%, var(--g-light-b) 100%)";
+        String bgGradDark = "radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-dark) 18%, transparent), transparent 62%), linear-gradient(170deg, var(--g-dark-a) 0%, var(--g-dark-b) 100%)";
+        if ("plain".equals(theme.getBackground())) {
+            bgGrad = "none";
+            bgGradDark = "none";
+        }
 
         return ":root{\n"
-            + "  --accent-light:" + DEFAULT_ACCENT + ";\n"
-            + "  --accent-dark:" + DEFAULT_ACCENT_DARK + ";\n"
-            + "  --accent:" + DEFAULT_ACCENT + ";\n"
-            + "  --accent-soft:color-mix(in srgb, " + DEFAULT_ACCENT + " 10%, transparent);\n"
-            + "  --g-light-a:" + DEFAULT_BG_TOP + ";\n"
-            + "  --g-light-b:" + DEFAULT_BG_BOTTOM + ";\n"
-            + "  --g-dark-a:" + DEFAULT_BG_TOP_DARK + ";\n"
-            + "  --g-dark-b:" + DEFAULT_BG_BOTTOM_DARK + ";\n"
-            + "  --bg-fallback:" + DEFAULT_BG_TOP + ";\n"
+            + "  --accent-light:" + light.getAccent() + ";\n"
+            + "  --accent-dark:" + dark.getAccent() + ";\n"
+            + "  --accent:" + light.getAccent() + ";\n"
+            + "  --accent-soft:color-mix(in srgb, " + light.getAccent() + " 10%, transparent);\n"
+            + "  --g-light-a:" + light.getBgTop() + ";\n"
+            + "  --g-light-b:" + light.getBgBottom() + ";\n"
+            + "  --g-dark-a:" + dark.getBgTop() + ";\n"
+            + "  --g-dark-b:" + dark.getBgBottom() + ";\n"
+            + "  --bg-fallback:" + light.getBgTop() + ";\n"
             + "  --surface:#ffffff;\n"
             + "  --text:#111317;\n"
             + "  --muted:#8b919c;\n"
@@ -650,10 +734,26 @@ public class NavRender {
             + "  --letter:" + letter + ";\n"
             + "  --hover:0 8px 22px -14px rgba(17,19,23,.45);\n"
             + "  --panel-shadow:0 1px 2px rgba(17,19,23,.035), 0 14px 34px -28px rgba(17,19,23,.38);\n"
+            + "  --panel-radius:" + panelRadius + ";\n"
+            + "  --panel-pad:" + panelPad + ";\n"
+            + "  --card-radius:" + cardRadius + ";\n"
+            + "  --badge-radius:" + badgeRadius + ";\n"
+            + "  --card-min-h:" + cardMinH + ";\n"
+            + "  --grid-gap:" + gridGap + ";\n"
+            + "  --cols:" + cols + ";\n"
+            + "  --page-max:" + theme.getMaxWidth() + "px;\n"
+            + "  --card-bg:" + cardBg + ";\n"
+            + "  --card-bd:" + cardBd + ";\n"
+            + "  --bg-pattern:" + bgPattern + ";\n"
+            + "  --bg-pattern-size:" + bgPatternSize + ";\n"
+            + "  --bg-grad:" + bgGrad + ";\n"
+            + "  --bg-grad-dark:" + bgGradDark + ";\n"
+            + "  --bg-line:rgba(17,19,23,.06);\n"
+            + "  --font-body:" + fontBody + ";\n"
             + "}\n"
             + "[data-theme=\"dark\"]{\n"
-            + "  --accent:" + DEFAULT_ACCENT_DARK + ";\n"
-            + "  --accent-soft:color-mix(in srgb, " + DEFAULT_ACCENT_DARK + " 14%, transparent);\n"
+            + "  --accent:" + dark.getAccent() + ";\n"
+            + "  --accent-soft:color-mix(in srgb, " + dark.getAccent() + " 14%, transparent);\n"
             + "  --surface:#13161d;\n"
             + "  --text:#e8eaef;\n"
             + "  --muted:#8a92a1;\n"
@@ -664,7 +764,29 @@ public class NavRender {
             + "  --letter:" + darkLetter + ";\n"
             + "  --hover:0 10px 24px -16px rgba(0,0,0,1);\n"
             + "  --panel-shadow:0 1px 2px rgba(0,0,0,.35), 0 18px 40px -30px rgba(0,0,0,.9);\n"
+            + "  --bg-line:rgba(255,255,255,.06);\n"
             + "}";
+    }
+
+    /**
+     * 输出到 &lt;html&gt; 的主题属性：只在非默认值时输出，全部由服务端常量拼接，无用户输入。
+     */
+    public static String themeAttrs(NavConfig.Settings settings) {
+        NavConfig.Theme theme = NavValidator.normalizeTheme(settings == null ? null : settings.getTheme());
+        StringBuilder b = new StringBuilder();
+        if (!theme.isMotion()) {
+            b.append(" data-motion=\"off\"");
+        }
+        if (!theme.isShowSearch()) {
+            b.append(" data-search=\"off\"");
+        }
+        if (!theme.isAllowVisitorOverride()) {
+            b.append(" data-allow-override=\"false\"");
+        }
+        if (!"system".equals(theme.getDefaultMode())) {
+            b.append(" data-default-mode=\"").append(theme.getDefaultMode()).append("\"");
+        }
+        return b.toString();
     }
 
     private static String readText(String path) {

@@ -46,6 +46,34 @@ export interface NavSiteContent {
   tagsTitle: string;
 }
 
+/** 主题配色：浅色或深色模式下的主色与背景渐变起止色。 */
+export interface NavThemeColors {
+  accent: string;
+  bgTop: string;
+  bgBottom: string;
+}
+
+/** 主题外观：与后端 NavConfig.Theme 一致；为空时按默认主题渲染。 */
+export interface NavTheme {
+  preset: string;
+  defaultMode: "system" | "light" | "dark";
+  light: NavThemeColors;
+  dark: NavThemeColors;
+  radius: "none" | "sm" | "md" | "lg";
+  card: "soft" | "outline" | "solid" | "ghost";
+  density: "compact" | "normal" | "cozy";
+  columns: 0 | 4 | 5 | 6;
+  maxWidth: 960 | 1120 | 1280 | 1440;
+  background: "gradient" | "plain" | "grid" | "dots";
+  font: "system" | "serif" | "round" | "mono";
+  motion: boolean;
+  showSearch: boolean;
+  allowVisitorOverride: boolean;
+}
+
+/** 后台主题页的预览深浅模式（只影响预览 iframe，不写库）。 */
+export type NavThemePreviewMode = "system" | "light" | "dark";
+
 export interface NavSettings {
   title: string;
   footer: string;
@@ -55,6 +83,7 @@ export interface NavSettings {
   faviconEnabled: boolean;
   engines: NavEngine[];
   siteContent: NavSiteContent;
+  theme?: NavTheme;
 }
 
 export interface NavSpec {

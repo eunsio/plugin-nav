@@ -1,7 +1,7 @@
-# 人工测试与审查报告（plugin-nav v1.1.0 审核整改 + 后台 UI 重构 + 导航模式切换 + AI 创作）
+# 人工测试与审查报告（plugin-nav 审核整改 + 后台 UI 重构 + 导航模式切换 + AI 创作 + 主题 DIY）
 
-> 对应 Halo 应用市场审核意见（2026-12-20）第 3、4 条与审核指南 `#41-功能与用户体验`、`#46-AI-辅助生成`；另含 2026-12-21 后台重构为 Halo Console 原生页面的验证记录（见第 7 节）、2026-12-23「常规导航 / 站内导航」模式切换的验证记录（见第 8 节）与 2026-12-23「AI 创作」的验证记录（见第 9 节）。
-> 测试环境：Halo 2.27.4（H2，Windows 本地，deployment 模式），插件制品 `build/libs/plugin-nav-1.1.0.jar`（530150 字节，sha256 `e688ecd39240e70ad090af6f55e8601164e18fdad7a56ce4e3d9038e4b21163a`），浏览器 Chrome 159.0.8154.58 Headless（CDP 自动化操作真实页面，非接口 mock）。第 9 节 AI 创作验证额外使用官方插件 AI Foundation 1.4.0 与一个真实语言模型供应商（DeepSeek `deepseek-chat`，测试密钥来自本机环境变量，未写入仓库）。
+> 对应 Halo 应用市场审核意见（2026-12-20）第 3、4 条与审核指南 `#41-功能与用户体验`、`#46-AI-辅助生成`；另含 2026-12-21 后台重构为 Halo Console 原生页面的验证记录（见第 7 节）、2026-12-23「常规导航 / 站内导航」模式切换的验证记录（见第 8 节）、2026-12-23「AI 创作」的验证记录（见第 9 节）与 2026-12-24「主题 DIY」的验证记录（见第 10 节）。
+> 测试环境：Halo 2.27.4（H2，Windows 本地，deployment 模式），插件制品 `build/libs/plugin-nav-1.2.0.jar`（545319 字节，sha256 `234bf6572a13388fe4255e144e3cee2858d6373438b56664f9a30b2d02abf1e3`；第 1~9 节为 v1.1.0 时期记录，对应制品 `plugin-nav-1.1.0.jar` 530150 字节 / sha256 `e688ecd39240e70ad090af6f55e8601164e18fdad7a56ce4e3d9038e4b21163a`），浏览器 Chrome 159.0.8154.58 Headless（CDP 自动化操作真实页面，非接口 mock）。第 9 节 AI 创作验证额外使用官方插件 AI Foundation 1.4.0 与一个真实语言模型供应商（DeepSeek `deepseek-chat`，测试密钥来自本机环境变量，未写入仓库）。
 > 测试账号：`admin`（超级管理员）、`navtester`（普通用户，仅分配角色模板 `plugin-nav-role-manage`）、`navnobody`（普通用户，仅默认 `guest`，未分配本插件角色）。
 
 ## 1. 自动化单元测试
@@ -18,9 +18,10 @@
 | `NavAiBridgeTest` | 9 | 0 | 反射桥接：可用性与模型就绪状态、结构化输出与 token 用量/告警/结束原因、`output` 缺失时回退解析 `outputText`、异常→中文提示与状态码映射（未配置模型/模型不可用/不支持结构化输出/输出截断/非法输出/取消/超时/供应商错误）、`finishReason=LENGTH` 截断提示、AI Foundation 类缺失时生成阶段降级为不可用、网关提供者在类缺失时返回 null / 存在时反射构建 |
 | `NavAiServiceTest` | 12 | 0 | 状态机（无网关、AI Foundation 未启用、未配置模型、就绪、`LinkageError` 降级）；提示词过短/过长拒绝；未就绪时生成失败；生成时组装提示词/现有分类名并映射结果；数量越界收敛、模式归一与默认值；网关错误透传与未知异常映射 502；读取现有配置失败时仍可生成；`normalizeMode` 回退 `append` |
 | `NavAiEndpointTest` | 8 | 0 | `GET /ai` 返回状态、异常映射 500；`POST /ai` 返回草稿、`NavAiException` 透传状态码与 `{error, code}`、取消映射 499、未知异常 502、非法 JSON 400；端点 group/version 为 `console.api.eunsio.github.io/v1alpha1` |
-| **合计** | **67** | **0** | |
+| `NavThemeTest`（v1.2.0 新增） | 7 | 0 | 默认主题输出等价旧版硬编码配色；CSS 变量随配色/圆角/卡片/密度/列数/最大宽度/背景/字体枚举变化；非法颜色/枚举/数值回落默认不抛异常且输出不含 `javascript`、`url(`；`data-*` 仅在非默认时输出；保存时补全 `theme` 而读取端可兼容 `null`；整页渲染同时输出主题属性与 CSS；默认预设常量与词表一致 |
+| **合计** | **74** | **0** | |
 
-UI 单元测试：`cd ui && node --test tests/*.test.ts`（Node 22 内置测试运行 `tests/nav-utils.test.ts`）共 19 项全部通过，覆盖首字/图标域名推导、URL 与图片校验、搜索引擎逐项校验、站内内容默认值与 1~50 校验、`normalizeSpec` 补齐空 id、`parseFooterLinks` 中文标点截断、`checkImageFile` 图片类型/大小、`parseSiteCount`/`formatTime`、`validateSpec` 各分支、`syncSpecInPlace` 保留对象引用，以及 AI 草稿相关：`toDraftGroups` 补齐 id 并默认全选/忽略无效项、`applyDraft` 追加（同名分类改名「原名 2」）、合并（同名合并去重、达到 60 上限停止、不存在则新增）、替换（只写入已勾选）、过滤未勾选与非法 URL 站点、`draftUrlKey` 归一化协议/www/大小写/片段/末尾斜杠。
+UI 单元测试：`cd ui && node --test tests/*.test.ts`（Node 22 内置测试运行 `tests/nav-utils.test.ts` 与 `tests/theme.test.ts`）共 27 项全部通过，覆盖首字/图标域名推导、URL 与图片校验、搜索引擎逐项校验、站内内容默认值与 1~50 校验、`normalizeSpec` 补齐空 id、`parseFooterLinks` 中文标点截断、`checkImageFile` 图片类型/大小、`parseSiteCount`/`formatTime`、`validateSpec` 各分支、`syncSpecInPlace` 保留对象引用，以及 AI 草稿相关：`toDraftGroups` 补齐 id 并默认全选/忽略无效项、`applyDraft` 追加（同名分类改名「原名 2」）、合并（同名合并去重、达到 60 上限停止、不存在则新增）、替换（只写入已勾选）、过滤未勾选与非法 URL 站点、`draftUrlKey` 归一化协议/www/大小写/片段/末尾斜杠；v1.2.0 新增 `tests/theme.test.ts` 8 项覆盖 12 套模板唯一性与颜色合法性、`defaultTheme` 不共享引用、`themeOfPreset` 去 name/desc、`normalizeTheme` 回落与补默认、`matchingPresetId`（preset 字段与 `allowVisitorOverride` 不参与匹配）、对比度与软提示、`themeKey`、`normalizeSpec`/`syncSpecInPlace` 同步主题。
 
 ## 2. 权限分配场景实测（审核意见第 3 条 + 第 4 条）
 
@@ -319,3 +320,80 @@ rules:
 ### 9.6 结论
 
 AI 创作在真实 Halo 2.27.4 + AI Foundation 1.4.0 + DeepSeek 上端到端可用：生成、勾选、三种应用方式、取消、清空、保存、409 冲突均符合设计；AI 输出只作为草稿进入本地 `spec.groups`，最终保存仍经过既有 `rev` 乐观锁与 `NavValidator` 校验；未安装 AI Foundation、未配置默认模型、无权限、匿名等路径均给出明确状态/错误码与界面引导，且不影响导航其余功能。测试期间产生的草稿均已放弃或删除，仓库与文档不含任何密钥。
+
+## 10. 主题 DIY 验证（2026-12-23~24，第十一轮，v1.2.0）
+
+### 10.1 构建与单元测试
+
+| 项 | 结果 |
+|---|---|
+| 构建 | `gradle clean build --offline` 成功（含 `:ui:check`、`:ui:build`）；制品 `build/libs/plugin-nav-1.2.0.jar`（545319 字节，sha256 `234bf6572a13388fe4255e144e3cee2858d6373438b56664f9a30b2d02abf1e3`） |
+| Java 单测 | **74** 项全过（基线 67 → +7 `NavThemeTest`）：`defaultThemeOutputMatchesLegacyHardcodedPalette`（旧数据 `theme==null` 输出等价于旧默认外观）、`themeCssReflectsColorAndShapeEnums`（lg/outline/cozy/6/1440/dots/mono 与 none/solid/compact/plain/serif 与 sm/ghost/normal/grid/round 三组分支）、`invalidThemeValuesFallBackToDefaultsWithoutThrowing`（非法颜色/枚举/数值回落默认且不抛异常，输出不含 `javascript`、`url(`）、`themeAttrsOnlyEmitNonDefaultFlags`、`normalizeFillsMissingThemeOnSaveButLeavesNullReadable`、`renderPageOutputsThemeAttrsAndCssFromSettings`、`themeDefaultPresetConstantAndLexiconAreConsistent` |
+| UI 单测 | **27** 项全过（基线 19 → +8 `tests/theme.test.ts`：12 套模板唯一且颜色合法、`defaultTheme` 不共享引用、`themeOfPreset` 去 name/desc、`normalizeTheme` 回落与补默认、`matchingPresetId`（preset 字段与 `allowVisitorOverride` 不参与匹配）、对比度与软提示、`themeKey`、`normalizeSpec`/`syncSpecInPlace` 同步 `theme`） |
+
+### 10.2 服务端行为实测
+
+| 项 | 结果 |
+|---|---|
+| 旧数据兼容（`rev=1`，预置 YAML 无 `theme`） | `/nav` 首 300 字节 `<html lang="zh-CN" data-theme="light">`，不含 `data-motion`/`data-search`/`data-allow-override`/`data-default-mode`；`--panel-radius:18px`、`--cols:5`、`--page-max:1120px` 等默认变量齐全 |
+| 保存链路 | `PUT /state` 归一后 `state.settings.theme` 字段完整（`light.accent=#e11d48`、`radius=lg`、`density=cozy`、`background=dots`、`allowVisitorOverride=false`、`showSearch=false`、`motion=false`、`columns=6`、`maxWidth=1440`、`card=outline`、`font=serif`、`defaultMode=dark`）；`rev` 1→2 |
+| `/nav` 输出 | `<html … data-motion="off" data-search="off" data-allow-override="false" data-default-mode="dark">`；CSS 变量含 `--accent-light:#e11d48`、`--panel-radius:26px`、`--card-radius:20px`、`--badge-radius:18px`、`--panel-pad:20px 26px 26px`、`--card-min-h:62px`、`--grid-gap:10px`、`--cols:6`、`--page-max:1440px`、`--card-bd:var(--line)`、`--font-body:Georgia`、点阵 `radial-gradient(var(--bg-line) 1.1px, transparent 1.2px)` 与 `--bg-pattern-size:18px 18px, auto, auto` |
+| `/export`、`/html` | `/export` JSON 含 `settings.theme`（`#e11d48`/`lg`）；`/html` 200 且内容含 `#e11d48`、`--panel-radius:26px`、点阵渐变，与 `/nav` 一致 |
+| 注入与非法值 | 主题 JSON 传入 `</style><script>alert(1)</script>`、`url(javascript:alert(1))`、`"><script>`、`columns:99`、`maxWidth:12345`、`font:'evil-font'`、`background:'url(x)'`、`defaultMode:'evil'` → `PUT /state` 200（不 400），全部回落默认/合法值；`/nav` 输出不含 `javascript:`、`<script>`、`style="…url(`（类型错误如 `motion:"yes"` 由 JSON 反序列化返回 400 `数据格式不正确`，属 Halo 参数校验层） |
+| 停用/启用保留 | 停用→启用插件后 `state` 主题（`#7c5cf5`/`dots`/11 组 150 站点）与 `/nav` 输出保持一致 |
+| 预览页同步 | 后台「预览」标签页首次显示已保存主题（`#7c5cf5`/`26px`/点阵）；在「主题」页切到未保存的「暖木阅读」后切回「预览」，预览立即变为 `#a16207`/`18px`/Georgia/纯色背景（`--bg-grad:none`） |
+
+### 10.3 后台主题页端到端实测（CDP 操作真实页面，`exceptions: []`、`consoleErrors: []`）
+
+| 路径 | 结果 |
+|---|---|
+| 页面结构 | 5 个标签页 `站点 150 / 配置 / 主题 / 预览 / AI 创作`；主题页 12 套模板卡片（含纯 CSS 缩略图与描述）、6 个取色器 + 6 个 `#rrggbb` 文本框、8 组分段按钮（圆角/卡片样式/密度/宽屏列数/最大宽度/背景/字体/默认深浅）、3 个 `VSwitch`（动效/搜索框/访客覆盖）、1 个「恢复默认主题」按钮、右侧「实时预览」`iframe`（含 `跟随系统 / 浅色 / 深色` 预览切换与「刷新预览」） |
+| 初始状态 | 高亮「晨雾蓝」；预览 `data-theme=light`、`--accent:#3b5bfd`、`--panel-radius:18px`、`--cols:5`、158 张卡片、调色板按钮可见、搜索条可见 |
+| 套用模板 | 点「霓虹赛博」→ 预览 `#c026d3`、点阵 `radial-gradient(...)`、等宽字体、`--panel-radius:0px`、`--card-bg:transparent`、`data-default-mode="dark"`；保存条变「有未保存的修改」；模板高亮「霓虹赛博」 |
+| 预览深浅 | 预览切「深色」→ `data-theme=dark`、`--accent:#e879f9`（深色主色）、点阵线色变为 `rgba(255,255,255,.06)` |
+| 逐项微调 | 背景→网格、字体→衬线、圆角→小、卡片样式→描边、密度→紧凑、宽屏列数→6 列、最大宽度→超宽 1440、默认深浅→深色：预览逐项变为 `12px/8px`、`12px 16px 16px`、`6px`、`6`、`1440px`、`repeating-linear-gradient(...)`、Georgia、`data-default-mode="dark"`；模板高亮变为无（`当前为自定义主题`） |
+| 开关 | 关「显示搜索框」「允许访客在本机覆盖配色」「启用动效」→ 预览 `data-search=off`、`data-allow-override=false`、`data-motion=off`，`#paletteBtn` 与 `.bar` 均 `display:none` |
+| 十六进制输入 | `#E11D48` → 自动转小写 `#e11d48` 并即时反映；非法值（如 `zzz`）加 `is-invalid` 且不改当前值，失焦回显生效值 |
+| 保存 | 点底部「保存」→ `state.settings.theme` 落库、`rev` 递增；保存条恢复「已保存」 |
+| 409 冲突 | 页面编辑期间另一会话 `PUT /state` 推进 `rev` → 点保存弹「配置已更新 / …是否重新加载最新配置？」→「重新加载」后 `state` 完整（主题与 11 组 150 站点均在） |
+| 停用/启用 | 通过 Console 插件状态接口停用后启用，主题与数据完整保留 |
+
+### 10.4 访客侧实测（独立浏览器上下文）
+
+| 项 | 结果 |
+|---|---|
+| `defaultMode=dark` 首访 | 清掉 `nav-theme` 后打开 `/nav`：`data-theme=dark`、`data-allow-override=false`、`data-search=off`、`data-motion=off`，`--accent:#b3a0ff`（深色主色） |
+| 已存 `nav-device-theme` 被忽略但不清除 | 预置 `{mode:'preset',id:'mint'}`：`--accent-light` 仍为站点 `#e11d48`（未被 mint 的 `#0d9488` 覆盖），且 `localStorage['nav-device-theme']` 原样保留 |
+| `allowVisitorOverride=false` 入口隐藏 | `#paletteBtn` `display:none`、`.bar` `display:none`；不写访客 `nav-theme` |
+| 访客手动切换深浅 | 点击 `#theme` 按钮：`data-theme` 变 `light`、`localStorage['nav-theme']='light'`、`--accent` 取浅色主色 `#e11d48` |
+| 重新开启 `allowVisitorOverride` | 管理员 `PUT /state` 开启后刷新 `/nav`：`--accent-light:#0d9488`（薄荷青本机偏好原样恢复）、调色板入口可见、`nav-device-theme` 仍为 mint |
+| 调色板 | 打开菜单显示 9 项（8 套预设 + 自定义）；点 `violet` → `--accent-light:#7c5cf5`、`nav-device-theme` 写入 `{"mode":"preset","id":"violet"}` |
+
+### 10.5 响应式与无障碍
+
+| 宽度 | 列数 | 横向滚动 | 圆角（藕荷紫 `lg`） | 备注 |
+|---|---|---|---|---|
+| 390px | 2 | 无（`scrollWidth=390`） | 16px（窄屏媒体查询收敛） | 触控与字号正常 |
+| 768px | 3 | 无（`753/753`） | 26px | — |
+| 1040px | 4 | 无 | 26px | — |
+| 1440px | 5 | 无 | 26px | 面板最大宽度 1120px 居中 |
+
+- 模板卡片 `role="radio"` + `aria-checked`；分段按钮 `aria-pressed`；开关 `role="switch"` + `aria-checked`；取色器与十六进制输入均有 `aria-label`（如「浅色主色」「浅色主色十六进制」）。
+- 动效关闭（`data-motion="off"`）实测：卡片 `transition-duration: 0s`、`animation-name: none`、`body::before` 动画 `none`、`scroll-behavior: auto`；系统 `prefers-reduced-motion: reduce`（即使站点 `motion=true`）实测同样 `transition-duration: 0s`、`scroll-behavior: auto`。
+- 动效关闭后用键盘 Tab 聚焦卡片：`matches(':focus-visible')=true`，`outline: 2px solid rgb(59,91,253)`（主色）仍可见。
+- 预览 iframe 内不读写 `localStorage`（`IN_FRAME` 判定），后台预览不污染访客本机偏好。
+
+### 10.6 截图（1414×900）
+
+- 已归档到 `docs/screenshots/` 与 `deploy/store-assets/`（均按 1.2.0 重拍）：
+  - `01-front-nav.png`：前台默认外观（预置 11 分类 / 150 站点、默认「晨雾蓝」主题）
+  - `02-front-site-content.png`：前台切到「站内导航」模式
+  - `03-console-admin.png`：站点标签页（顶部五个标签页「站点 150 / 配置 / 主题 / 预览 / AI 创作」）
+  - `04-admin-config.png`：配置标签页「站内内容导航」与数据导出
+  - `05-ai-creation.png`：AI 创作标签页（就绪态）
+  - `06-theme-diy.png`：主题 DIY 标签页（12 套模板高亮「藕荷紫」、右侧实时预览同步）
+- 过程留档（未进仓库）：`theme-e2e-conflict.png`（409 冲突弹窗）、`theme-e2e-nav-390.png`（390px 站内导航）、`theme-e2e-nav-1440.png`（1440px 宽屏 5 列）、`v12-06-theme-controls.png`（配色/形状与布局/背景与字体控件区）
+
+### 10.7 结论
+
+主题 DIY（P0）在真实 Halo 2.27.4 上端到端可用：**61/61** 项断言通过（旧数据兼容、模板与逐项微调实时预览、保存与 `/nav` `/export` `/html` 一致、409 冲突、非法与注入值回落、访客 `defaultMode` 与 `allowVisitorOverride`、停用启用保留、预览页同步、390/768/1040/1440 响应式）。测试后数据已重置为预置 11 分类 / 150 站点，截图按最终状态重拍。

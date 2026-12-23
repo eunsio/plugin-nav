@@ -15,11 +15,11 @@ spec:
     name: eunsio
     website: https://github.com/eunsio
   logo: logo.png
-  homepage: https://github.com/eunsio/plugin-nav
-  repo: https://github.com/eunsio/plugin-nav
-  issues: https://github.com/eunsio/plugin-nav/issues
+  homepage: https://github.com/in12s/plugin-nav
+  repo: https://github.com/in12s/plugin-nav
+  issues: https://github.com/in12s/plugin-nav/issues
   displayName: "网址导航"
-  description: "Halo 网址导航：常用站点、分类、搜索引擎与外观配置保存在 Halo 自定义模型中，并可自动把站内已发布的文章、独立页面、分类与标签聚合为导航分组；前台页面 /nav，后台管理入口在 Console 左侧菜单「工具 → 网址导航」，安装 AI Foundation 后还可在后台用提示词生成导航草稿。"
+  description: "Halo 网址导航：常用站点、分类、搜索引擎与主题外观保存在 Halo 自定义模型中，并可自动把站内已发布的文章、独立页面、分类与标签聚合为导航分组；前台页面 /nav，后台管理入口在 Console 左侧菜单「工具 → 网址导航」，支持在后台「主题」页 DIY 外观并实时预览，安装 AI Foundation 后还可在后台用提示词生成导航草稿。"
   license:
     - name: "GPL-3.0"
       url: "https://www.gnu.org/licenses/gpl-3.0.html"

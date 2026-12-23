@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 网址导航后台（Halo Console 原生页面）：
- * 顶部 VPageHeader + 标签页（站点 / 配置 / 预览）+ 底部常驻保存条。
+ * 顶部 VPageHeader + 标签页（站点 / 配置 / 主题 / 预览 / AI 创作）+ 底部常驻保存条。
  * 所有修改先落在本地 spec 上，点「保存」或按 Ctrl/Cmd+S 才写入后端；离开页面前会提示未保存修改。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
@@ -30,6 +30,7 @@ import NavMenuIcon from "./NavMenuIcon.vue";
 import { resetAiSession } from "@/stores/ai";
 import SitesTab from "@/components/SitesTab.vue";
 import SettingsTab from "@/components/SettingsTab.vue";
+import ThemeTab from "@/components/ThemeTab.vue";
 import PreviewTab from "@/components/PreviewTab.vue";
 import AiTab from "@/components/AiTab.vue";
 
@@ -214,6 +215,9 @@ onBeforeRouteLeave((_to, _from, next) => {
         </VTabItem>
         <VTabItem id="config" label="配置">
           <SettingsTab :key="`config-${rekey}`" :spec="spec" @dirty="markDirty" />
+        </VTabItem>
+        <VTabItem id="theme" label="主题">
+          <ThemeTab :key="`theme-${rekey}`" :spec="spec" @dirty="markDirty" />
         </VTabItem>
         <VTabItem id="preview" label="预览">
           <PreviewTab :spec="spec" />

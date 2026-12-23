@@ -88,6 +88,8 @@ public class NavConfig extends AbstractExtension {
         private List<Engine> engines = new ArrayList<>();
         /** 站内内容聚合：把 Halo 中已发布且公开的文章、独立页面、分类与标签追加为导航分组。 */
         private SiteContent siteContent = new SiteContent();
+        /** 主题外观（配色、形状、布局、背景、字体、动效、访客覆盖策略）；为空时按默认主题渲染。 */
+        private Theme theme;
 
         public String getTitle() {
             return title;
@@ -151,6 +153,14 @@ public class NavConfig extends AbstractExtension {
 
         public void setSiteContent(SiteContent siteContent) {
             this.siteContent = siteContent;
+        }
+
+        public Theme getTheme() {
+            return theme;
+        }
+
+        public void setTheme(Theme theme) {
+            this.theme = theme;
         }
     }
 
@@ -463,6 +473,185 @@ public class NavConfig extends AbstractExtension {
 
         public void setDisabled(boolean disabled) {
             this.disabled = disabled;
+        }
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(name = "NavTheme")
+    public static class Theme {
+
+        /** 来源模板 id（仅作记录，实际取值以各字段为准）。 */
+        private String preset;
+        /** 访客首次访问时的深浅模式：system / light / dark。 */
+        private String defaultMode;
+        /** 浅色模式配色：主色与背景渐变起止色。 */
+        private ThemeColors light;
+        /** 深色模式配色：主色与背景渐变起止色。 */
+        private ThemeColors dark;
+        /** 圆角：none / sm / md / lg。 */
+        private String radius;
+        /** 卡片样式：soft / outline / solid / ghost。 */
+        private String card;
+        /** 密度：compact / normal / cozy。 */
+        private String density;
+        /** 宽屏列数：0 表示自动（5 列），可选 4 / 5 / 6。 */
+        private int columns;
+        /** 页面内容最大宽度：960 / 1120 / 1280 / 1440。 */
+        private int maxWidth;
+        /** 背景：gradient / plain / grid / dots。 */
+        private String background;
+        /** 字体栈：system / serif / round / mono。 */
+        private String font;
+        /** 是否启用过渡与位移动效。 */
+        private boolean motion = true;
+        /** 是否显示搜索框。 */
+        private boolean showSearch = true;
+        /** 是否允许访客用右上角调色板在本机覆盖配色。 */
+        private boolean allowVisitorOverride = true;
+
+        public String getPreset() {
+            return preset;
+        }
+
+        public void setPreset(String preset) {
+            this.preset = preset;
+        }
+
+        public String getDefaultMode() {
+            return defaultMode;
+        }
+
+        public void setDefaultMode(String defaultMode) {
+            this.defaultMode = defaultMode;
+        }
+
+        public ThemeColors getLight() {
+            return light;
+        }
+
+        public void setLight(ThemeColors light) {
+            this.light = light;
+        }
+
+        public ThemeColors getDark() {
+            return dark;
+        }
+
+        public void setDark(ThemeColors dark) {
+            this.dark = dark;
+        }
+
+        public String getRadius() {
+            return radius;
+        }
+
+        public void setRadius(String radius) {
+            this.radius = radius;
+        }
+
+        public String getCard() {
+            return card;
+        }
+
+        public void setCard(String card) {
+            this.card = card;
+        }
+
+        public String getDensity() {
+            return density;
+        }
+
+        public void setDensity(String density) {
+            this.density = density;
+        }
+
+        public int getColumns() {
+            return columns;
+        }
+
+        public void setColumns(int columns) {
+            this.columns = columns;
+        }
+
+        public int getMaxWidth() {
+            return maxWidth;
+        }
+
+        public void setMaxWidth(int maxWidth) {
+            this.maxWidth = maxWidth;
+        }
+
+        public String getBackground() {
+            return background;
+        }
+
+        public void setBackground(String background) {
+            this.background = background;
+        }
+
+        public String getFont() {
+            return font;
+        }
+
+        public void setFont(String font) {
+            this.font = font;
+        }
+
+        public boolean isMotion() {
+            return motion;
+        }
+
+        public void setMotion(boolean motion) {
+            this.motion = motion;
+        }
+
+        public boolean isShowSearch() {
+            return showSearch;
+        }
+
+        public void setShowSearch(boolean showSearch) {
+            this.showSearch = showSearch;
+        }
+
+        public boolean isAllowVisitorOverride() {
+            return allowVisitorOverride;
+        }
+
+        public void setAllowVisitorOverride(boolean allowVisitorOverride) {
+            this.allowVisitorOverride = allowVisitorOverride;
+        }
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(name = "NavThemeColors")
+    public static class ThemeColors {
+
+        private String accent;
+        private String bgTop;
+        private String bgBottom;
+
+        public String getAccent() {
+            return accent;
+        }
+
+        public void setAccent(String accent) {
+            this.accent = accent;
+        }
+
+        public String getBgTop() {
+            return bgTop;
+        }
+
+        public void setBgTop(String bgTop) {
+            this.bgTop = bgTop;
+        }
+
+        public String getBgBottom() {
+            return bgBottom;
+        }
+
+        public void setBgBottom(String bgBottom) {
+            this.bgBottom = bgBottom;
         }
     }
 }

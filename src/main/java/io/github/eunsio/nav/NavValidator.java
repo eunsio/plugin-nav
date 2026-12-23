@@ -24,6 +24,34 @@ public final class NavValidator {
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Pattern HEX_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
+    /** 主题模板 id 只记录来源，格式限定为小写字母/数字/连字符，最长 32。 */
+    private static final Pattern THEME_PRESET = Pattern.compile("^[a-z0-9-]{1,32}$");
+
+    // 主题默认值（晨雾蓝）
+    public static final String THEME_DEFAULT_PRESET = "mist";
+    public static final String THEME_DEFAULT_MODE = "system";
+    public static final String THEME_DEFAULT_ACCENT = "#3b5bfd";
+    public static final String THEME_DEFAULT_BG_TOP = "#f8fbff";
+    public static final String THEME_DEFAULT_BG_BOTTOM = "#e3e9f4";
+    public static final String THEME_DEFAULT_ACCENT_DARK = "#8496ff";
+    public static final String THEME_DEFAULT_BG_TOP_DARK = "#101319";
+    public static final String THEME_DEFAULT_BG_BOTTOM_DARK = "#0d1016";
+    public static final String THEME_DEFAULT_RADIUS = "md";
+    public static final String THEME_DEFAULT_CARD = "soft";
+    public static final String THEME_DEFAULT_DENSITY = "normal";
+    public static final String THEME_DEFAULT_BACKGROUND = "gradient";
+    public static final String THEME_DEFAULT_FONT = "system";
+    public static final int THEME_DEFAULT_COLUMNS = 0;
+    public static final int THEME_DEFAULT_MAX_WIDTH = 1120;
+
+    private static final Set<String> THEME_MODES = Set.of("system", "light", "dark");
+    private static final Set<String> THEME_RADII = Set.of("none", "sm", "md", "lg");
+    private static final Set<String> THEME_CARDS = Set.of("soft", "outline", "solid", "ghost");
+    private static final Set<String> THEME_DENSITIES = Set.of("compact", "normal", "cozy");
+    private static final Set<String> THEME_BACKGROUNDS = Set.of("gradient", "plain", "grid", "dots");
+    private static final Set<String> THEME_FONTS = Set.of("system", "serif", "round", "mono");
+    private static final Set<Integer> THEME_COLUMNS = Set.of(0, 4, 5, 6);
+    private static final Set<Integer> THEME_MAX_WIDTHS = Set.of(960, 1120, 1280, 1440);
 
     private NavValidator() {}
 
@@ -169,6 +197,8 @@ public final class NavValidator {
         }
         settings.setEngines(normalizedEngines);
         settings.setSiteContent(normalizeSiteContent(settings.getSiteContent()));
+        // 主题：旧配置没有 theme 时补全默认；非法值一律回落默认，不因主题阻断保存
+        settings.setTheme(normalizeTheme(settings.getTheme()));
 
         List<NavConfig.Group> groups = spec.getGroups();
         if (groups == null || groups.isEmpty()) {
@@ -251,6 +281,54 @@ public final class NavValidator {
             }
             g.setItems(normalizedItems);
         }
+    }
+
+    /**
+     * 主题归一：空对象补全为默认主题；颜色必须是 #rrggbb，枚举与数值越界一律回落默认值。
+     * 这里不抛异常，保证旧配置、手工改过的 YAML 或过期前端提交都能安全保存。
+     */
+    public static NavConfig.Theme normalizeTheme(NavConfig.Theme t) {
+        if (t == null) {
+            t = new NavConfig.Theme();
+        }
+        String preset = trim(t.getPreset()).toLowerCase();
+        t.setPreset(THEME_PRESET.matcher(preset).matches() ? preset : THEME_DEFAULT_PRESET);
+        t.setDefaultMode(oneOf(t.getDefaultMode(), THEME_MODES, THEME_DEFAULT_MODE));
+        t.setLight(normalizeThemeColors(t.getLight(), THEME_DEFAULT_ACCENT, THEME_DEFAULT_BG_TOP, THEME_DEFAULT_BG_BOTTOM));
+        t.setDark(normalizeThemeColors(t.getDark(), THEME_DEFAULT_ACCENT_DARK, THEME_DEFAULT_BG_TOP_DARK, THEME_DEFAULT_BG_BOTTOM_DARK));
+        t.setRadius(oneOf(t.getRadius(), THEME_RADII, THEME_DEFAULT_RADIUS));
+        t.setCard(oneOf(t.getCard(), THEME_CARDS, THEME_DEFAULT_CARD));
+        t.setDensity(oneOf(t.getDensity(), THEME_DENSITIES, THEME_DEFAULT_DENSITY));
+        t.setColumns(THEME_COLUMNS.contains(t.getColumns()) ? t.getColumns() : THEME_DEFAULT_COLUMNS);
+        t.setMaxWidth(THEME_MAX_WIDTHS.contains(t.getMaxWidth()) ? t.getMaxWidth() : THEME_DEFAULT_MAX_WIDTH);
+        t.setBackground(oneOf(t.getBackground(), THEME_BACKGROUNDS, THEME_DEFAULT_BACKGROUND));
+        t.setFont(oneOf(t.getFont(), THEME_FONTS, THEME_DEFAULT_FONT));
+        return t;
+    }
+
+    /** 返回一份默认主题（与前台默认晨雾蓝一致）。 */
+    public static NavConfig.Theme defaultTheme() {
+        return normalizeTheme(new NavConfig.Theme());
+    }
+
+    private static NavConfig.ThemeColors normalizeThemeColors(NavConfig.ThemeColors c, String accent, String bgTop, String bgBottom) {
+        if (c == null) {
+            c = new NavConfig.ThemeColors();
+        }
+        c.setAccent(themeColor(c.getAccent(), accent));
+        c.setBgTop(themeColor(c.getBgTop(), bgTop));
+        c.setBgBottom(themeColor(c.getBgBottom(), bgBottom));
+        return c;
+    }
+
+    private static String themeColor(String v, String fallback) {
+        String t = trim(v);
+        return isHexColor(t) ? t.toLowerCase() : fallback;
+    }
+
+    private static String oneOf(String v, Set<String> allowed, String fallback) {
+        String t = trim(v);
+        return allowed.contains(t) ? t : fallback;
     }
 
     /**

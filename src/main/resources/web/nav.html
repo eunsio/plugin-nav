@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light"__NAV_THEME_ATTRS__>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +18,7 @@
     flex-direction:column;
     background-color:var(--bg-fallback);
     color:var(--text);
-    font:15px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font:15px/1.6 var(--font-body, system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif);
     -webkit-font-smoothing:antialiased;
     -webkit-tap-highlight-color:transparent;
     transition:background-color .45s ease, color .3s ease;
@@ -34,14 +34,16 @@
   }
   body::before{
     background-image:
-      radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-light) 15%, transparent), transparent 62%),
-      linear-gradient(170deg, var(--g-light-a) 0%, var(--g-light-b) 100%);
+      var(--bg-pattern, none),
+      var(--bg-grad, radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-light) 15%, transparent), transparent 62%), linear-gradient(170deg, var(--g-light-a) 0%, var(--g-light-b) 100%));
+    background-size:var(--bg-pattern-size, auto);
     opacity:1;
   }
   body::after{
     background-image:
-      radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-dark) 18%, transparent), transparent 62%),
-      linear-gradient(170deg, var(--g-dark-a) 0%, var(--g-dark-b) 100%);
+      var(--bg-pattern, none),
+      var(--bg-grad-dark, radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-dark) 18%, transparent), transparent 62%), linear-gradient(170deg, var(--g-dark-a) 0%, var(--g-dark-b) 100%));
+    background-size:var(--bg-pattern-size, auto);
     opacity:0;
   }
   [data-theme="dark"] body::before{opacity:0}
@@ -50,7 +52,7 @@
   header{position:relative;z-index:50;background:transparent}
   /* 最上面一栏：左标题，右调色板与深色模式 */
   .topbar{
-    max-width:1120px;
+    max-width:var(--page-max, 1120px);
     margin:0 auto;
     padding:20px 32px 0;
     display:flex;
@@ -108,13 +110,14 @@
   }
 
   .bar{
-    max-width:1120px;
+    max-width:var(--page-max, 1120px);
     margin:0 auto;
     padding:22px 32px 20px;
     display:flex;
     justify-content:center;
     align-items:center;
   }
+  [data-search="off"] .bar{display:none}
 
   .search{
     position:relative;
@@ -283,7 +286,7 @@
 
   /* 导航模式切换：常规导航（外部站点）与站内导航（本站内容）分开显示，由访客自行切换 */
   .modes{
-    max-width:1120px;
+    max-width:var(--page-max, 1120px);
     margin:0 auto;
     padding:0 32px;
     display:flex;
@@ -336,16 +339,16 @@
   main{
     flex:1;
     width:100%;
-    max-width:1120px;
+    max-width:var(--page-max, 1120px);
     margin:0 auto;
     padding:18px 32px 48px;
   }
   /* 每个分组是一块独立面板：左上角分组名 + 站点数量，下面是等宽网格 */
   section{
     margin-bottom:16px;
-    padding:16px 20px 20px;
+    padding:var(--panel-pad, 16px 20px 20px);
     border:1px solid var(--line);
-    border-radius:18px;
+    border-radius:var(--panel-radius, 18px);
     background:var(--surface);
     box-shadow:var(--panel-shadow);
     transition:background-color .3s ease, border-color .3s ease;
@@ -386,8 +389,8 @@
   }
   .grid{
     display:grid;
-    grid-template-columns:repeat(5,minmax(0,1fr));
-    gap:7px;
+    grid-template-columns:repeat(var(--cols, 5),minmax(0,1fr));
+    gap:var(--grid-gap, 7px);
   }
   .card{
     display:flex;
@@ -395,10 +398,10 @@
     gap:11px;
     padding:8px 10px;
     min-width:0;
-    min-height:54px;
-    border:1px solid transparent;
-    border-radius:12px;
-    background:color-mix(in srgb, var(--text) 3.2%, transparent);
+    min-height:var(--card-min-h, 54px);
+    border:1px solid var(--card-bd, transparent);
+    border-radius:var(--card-radius, 12px);
+    background:var(--card-bg, color-mix(in srgb, var(--text) 3.2%, transparent));
     text-decoration:none;
     color:inherit;
     transition:background-color .22s ease, border-color .22s ease, box-shadow .22s ease, transform .22s ease;
@@ -433,7 +436,7 @@
     position:relative;
     flex:none;
     width:36px;height:36px;
-    border-radius:11px;
+    border-radius:var(--badge-radius, 11px);
     display:grid;place-items:center;
     background:var(--tile);
     border:1px solid var(--tile-bd);
@@ -501,6 +504,12 @@
   .empty[hidden]{display:none}
 
   /* 列数随宽度收敛，保证每行排满、不出现参差 */
+  [data-allow-override="false"] #paletteBtn{display:none}
+  html[data-motion="off"]{scroll-behavior:auto}
+  html[data-motion="off"] *,
+  html[data-motion="off"] *::before,
+  html[data-motion="off"] *::after{transition:none!important;animation:none!important}
+  html[data-motion="off"] .card:active{transform:none}
   @media (max-width:1040px){
     .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   }
@@ -586,7 +595,7 @@
 
   footer{
     width:100%;
-    max-width:1120px;
+    max-width:var(--page-max, 1120px);
     margin:0 auto;
     padding:0 32px 32px;
     text-align:center;
@@ -767,17 +776,25 @@ __NAV_SITE_GROUPS__
 <script>
 /* ---------- 主题与配色 ---------- */
 const root = document.documentElement;
-const savedTheme = localStorage.getItem('nav-theme');
-root.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+const IN_FRAME = window.self !== window.top;  // 后台预览的 iframe 里不读写访客选择
+const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+/* 站点主题的默认深浅模式由服务端输出在 <html data-default-mode> 上（system 时按系统偏好） */
+const siteDefaultMode = root.dataset.defaultMode === 'light' || root.dataset.defaultMode === 'dark' ? root.dataset.defaultMode : 'system';
+const savedTheme = IN_FRAME ? null : localStorage.getItem('nav-theme');
+root.dataset.theme = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme
+  : siteDefaultMode === 'system' ? (prefersDark ? 'dark' : 'light') : siteDefaultMode;
 document.getElementById('theme').addEventListener('click', () => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
   root.dataset.theme = next;
-  localStorage.setItem('nav-theme', next);
+  if (!IN_FRAME) localStorage.setItem('nav-theme', next);
   applyThemeState();
 });
 
-/* 配色只保存在本机浏览器：访客在右上角调色板选择的预设或自定义配色写入 localStorage（nav-device-theme），
-   不会写入服务器，其他设备始终使用默认配色（晨雾蓝）；本机登录后台时也会沿用这组本机配色。 */
+/* 站点主题（管理员在后台「主题」页配置）由服务端直接输出为 CSS 变量；访客的调色板只做本机覆盖：
+   选择预设或自定义配色写入 localStorage（nav-device-theme），不写服务器；站长可在主题里关闭本机覆盖。
+   allowVisitorOverride=false 时忽略本机偏好但不清除已有值，重新打开开关后原样恢复。 */
+function overrideAllowed(){ return root.dataset.allowOverride !== 'false'; }
+let liveTheme = null;   // 后台预览 iframe 里由 postMessage 实时推送的未保存主题
 const COLOR_KEYS = ['accent','bgTop','bgBottom','accentDark','bgTopDark','bgBottomDark'];
 const PRESETS = [
   { id: 'mist',   name: '晨雾蓝', accent: '#3b5bfd', bgTop: '#f8fbff', bgBottom: '#e3e9f4', accentDark: '#8496ff', bgTopDark: '#101319', bgBottomDark: '#0d1016' },
@@ -820,6 +837,7 @@ function syncCustomPalette(){
 }
 
 function readDevicePref(){
+  if (!overrideAllowed()) return null;   // 站长关闭本机覆盖：忽略已存偏好，但不删除
   try {
     const raw = localStorage.getItem(DEVICE_KEY);
     if (raw){
@@ -845,8 +863,8 @@ function writeDevicePref(p){
   } catch (err) { /* 忽略存储异常 */ }
 }
 function colorsOfPref(p){
-  if (!p) return DEFAULT_COLORS;
-  if (p.mode === 'preset') return PRESETS.find(x => x.id === p.id) || DEFAULT_COLORS;
+  if (!p) return null;
+  if (p.mode === 'preset') return PRESETS.find(x => x.id === p.id) || null;
   return p.colors;
 }
 function activePaletteId(){
@@ -876,8 +894,11 @@ function resetColors(){
     .forEach(k => root.style.removeProperty(k));
 }
 
+/* 访客本机偏好覆盖服务端主题（未开启覆盖或没有偏好时清掉内联覆盖，回到服务端主题） */
 function applyThemeState(){
-  applyColors(colorsOfPref(devicePref));
+  if (liveTheme){ applyLiveTheme(liveTheme); return; }
+  const c = colorsOfPref(devicePref);
+  if (c) applyColors(c); else resetColors();
 }
 
 /* 当前生效的颜色与哪套预设一致（用于高亮调色板），都不匹配时返回空 */
@@ -888,6 +909,95 @@ function currentPaletteId(){
   const hit = PALETTES.find(p => [p.accent, p.bgTop, p.bgBottom, p.accentDark, p.bgTopDark, p.bgBottomDark]
     .every((v, i) => v.toLowerCase() === cur[i]));
   return hit ? hit.id : '';
+}
+
+/* ---------- 站点主题（后台实时预览 + 与后台一致的映射规则） ---------- */
+const THEME_FONTS = {
+  system: 'system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
+  serif: 'Georgia,"Times New Roman","Songti SC","SimSun",serif',
+  round: 'ui-rounded,"SF Pro Rounded","PingFang SC","Microsoft YaHei",system-ui,sans-serif',
+  mono: 'ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Consolas,"Microsoft YaHei",monospace'
+};
+const THEME_DEFAULT_COLORS_LIGHT = { accent: '#3b5bfd', bgTop: '#f8fbff', bgBottom: '#e3e9f4' };
+const THEME_DEFAULT_COLORS_DARK = { accent: '#8496ff', bgTop: '#101319', bgBottom: '#0d1016' };
+const RADIUS_VARS = {
+  none: ['0px', '0px', '0px'],
+  sm: ['12px', '8px', '8px'],
+  md: ['18px', '12px', '11px'],
+  lg: ['26px', '20px', '18px']
+};
+const DENSITY_VARS = {
+  compact: ['12px 16px 16px', '46px', '6px'],
+  normal: ['16px 20px 20px', '54px', '7px'],
+  cozy: ['20px 26px 26px', '62px', '10px']
+};
+
+function hexOr(v, fallback){ return isHex(v) ? String(v).toLowerCase() : fallback; }
+
+/* 把主题对象按与 NavRender.themeCSS 相同的规则写成根元素的内联变量；非法值回落默认 */
+function applyLiveTheme(t){
+  liveTheme = t && typeof t === 'object' ? t : null;
+  const st = root.style;
+  const lightSrc = (liveTheme && liveTheme.light) || {};
+  const darkSrc = (liveTheme && liveTheme.dark) || {};
+  const light = { accent: hexOr(lightSrc.accent, THEME_DEFAULT_COLORS_LIGHT.accent), bgTop: hexOr(lightSrc.bgTop, THEME_DEFAULT_COLORS_LIGHT.bgTop), bgBottom: hexOr(lightSrc.bgBottom, THEME_DEFAULT_COLORS_LIGHT.bgBottom) };
+  const dark = { accent: hexOr(darkSrc.accent, THEME_DEFAULT_COLORS_DARK.accent), bgTop: hexOr(darkSrc.bgTop, THEME_DEFAULT_COLORS_DARK.bgTop), bgBottom: hexOr(darkSrc.bgBottom, THEME_DEFAULT_COLORS_DARK.bgBottom) };
+  const isDark = root.dataset.theme === 'dark';
+  const accent = isDark ? dark.accent : light.accent;
+  st.setProperty('--accent-light', light.accent);
+  st.setProperty('--accent-dark', dark.accent);
+  st.setProperty('--accent', accent);
+  st.setProperty('--accent-soft', 'color-mix(in srgb, ' + accent + ' ' + (isDark ? 14 : 10) + '%, transparent)');
+  st.setProperty('--g-light-a', light.bgTop);
+  st.setProperty('--g-light-b', light.bgBottom);
+  st.setProperty('--g-dark-a', dark.bgTop);
+  st.setProperty('--g-dark-b', dark.bgBottom);
+  st.setProperty('--bg-fallback', isDark ? dark.bgBottom : light.bgTop);
+  const radius = RADIUS_VARS[t && t.radius] || RADIUS_VARS.md;
+  st.setProperty('--panel-radius', radius[0]);
+  st.setProperty('--card-radius', radius[1]);
+  st.setProperty('--badge-radius', radius[2]);
+  const density = DENSITY_VARS[t && t.density] || DENSITY_VARS.normal;
+  st.setProperty('--panel-pad', density[0]);
+  st.setProperty('--card-min-h', density[1]);
+  st.setProperty('--grid-gap', density[2]);
+  const cols = t && [4, 5, 6].includes(t.columns) ? t.columns : 5;
+  st.setProperty('--cols', String(cols));
+  const maxW = t && [960, 1120, 1280, 1440].includes(t.maxWidth) ? t.maxWidth : 1120;
+  st.setProperty('--page-max', maxW + 'px');
+  const card = t && t.card;
+  let cardBg = 'color-mix(in srgb, var(--text) 3.2%, transparent)', cardBd = 'transparent';
+  if (card === 'outline'){ cardBg = 'transparent'; cardBd = 'var(--line)'; }
+  else if (card === 'solid'){ cardBg = 'var(--surface)'; cardBd = 'var(--line)'; }
+  else if (card === 'ghost'){ cardBg = 'transparent'; cardBd = 'transparent'; }
+  st.setProperty('--card-bg', cardBg);
+  st.setProperty('--card-bd', cardBd);
+  const bg = t && t.background;
+  let pattern = 'none', patternSize = 'auto, auto, auto', grad = '', gradDark = '';
+  if (bg === 'grid'){
+    pattern = 'repeating-linear-gradient(0deg, transparent 0 23px, var(--bg-line) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--bg-line) 23px 24px)';
+  } else if (bg === 'dots'){
+    pattern = 'radial-gradient(var(--bg-line) 1.1px, transparent 1.2px)';
+    patternSize = '18px 18px, auto, auto';
+  }
+  if (bg === 'plain'){
+    grad = 'none';
+    gradDark = 'none';
+  } else {
+    grad = 'radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-light) 15%, transparent), transparent 62%), linear-gradient(170deg, var(--g-light-a) 0%, var(--g-light-b) 100%)';
+    gradDark = 'radial-gradient(1100px 560px at 50% -14%, color-mix(in srgb, var(--accent-dark) 18%, transparent), transparent 62%), linear-gradient(170deg, var(--g-dark-a) 0%, var(--g-dark-b) 100%)';
+  }
+  st.setProperty('--bg-pattern', pattern);
+  st.setProperty('--bg-pattern-size', patternSize);
+  st.setProperty('--bg-grad', grad);
+  st.setProperty('--bg-grad-dark', gradDark);
+  st.setProperty('--font-body', THEME_FONTS[t && t.font] || THEME_FONTS.system);
+  root.dataset.motion = t && t.motion === false ? 'off' : '';
+  root.dataset.search = t && t.showSearch === false ? 'off' : '';
+  root.dataset.allowOverride = t && t.allowVisitorOverride === false ? 'false' : '';
+  // 预览里的「默认深浅」同样实时反映：跟随系统时移除属性，light/dark 时写入
+  if (t && (t.defaultMode === 'light' || t.defaultMode === 'dark')) root.dataset.defaultMode = t.defaultMode;
+  else delete root.dataset.defaultMode;
 }
 
 /* 后台预览：同步网站 Logo、标题与页脚 */
@@ -965,11 +1075,16 @@ function applyLiveBrand(s){
   if (typeof s.showModes === 'boolean') setModesVisible(s.showModes);
 }
 
-/* 后台实时预览：同步标题、Logo、页脚与时钟开关；配色由 iframe 自己读取本机偏好（与后台背景一致） */
+/* 后台实时预览：同步标题、Logo、页脚、时钟开关与主题（含未保存的 theme 与预览深浅模式） */
 window.addEventListener('message', e => {
   if (e.origin !== location.origin) return;
   if (!e.data || e.data.type !== 'nav-theme') return;
   applyLiveBrand(e.data.settings);
+  if (e.data.settings && e.data.settings.theme) applyLiveTheme(e.data.settings.theme);
+  if (e.data.previewMode === 'light' || e.data.previewMode === 'dark'){
+    root.dataset.theme = e.data.previewMode;
+    applyThemeState();
+  }
 });
 
 /* ---------- 调色板 ---------- */
@@ -990,8 +1105,6 @@ function markPalette(id){
 }
 renderPaletteMenu();
 
-const IN_FRAME = window.self !== window.top;  // 后台预览的 iframe 里不读写访客选择
-
 // 标签页图标使用与页头一致的 Logo
 if (!IN_FRAME){
   const b = document.getElementById('brandLogo');
@@ -1003,6 +1116,7 @@ if (!IN_FRAME){
 function selectPalette(id, persist){
   const p = PRESETS.find(x => x.id === id);
   if (!p) return;
+  if (!overrideAllowed()) return;   // 站长禁止本机覆盖时忽略
   devicePref = { mode: 'preset', id };
   if (persist) writeDevicePref(devicePref);
   syncCustomPalette();
@@ -1055,17 +1169,17 @@ paletteMenu.addEventListener('keydown', e => {
   }
 });
 
-// 初始化：读取本机偏好；没选过时使用默认配色（晨雾蓝）
-devicePref = readDevicePref();
+// 初始化：后台预览 iframe 内不读本机偏好（展示站点主题）；前台访客读取本机偏好，未选过时使用站点主题
+devicePref = IN_FRAME ? null : readDevicePref();
 syncCustomPalette();
 renderPaletteMenu();
 applyThemeState();
 markPalette(activePaletteId());
 
-// 其他标签页或后台预览 iframe 修改了本机配色时实时同步
+// 其他标签页修改了本机配色时实时同步
 window.addEventListener('storage', e => {
   if (e.key !== DEVICE_KEY) return;
-  devicePref = readDevicePref();
+  devicePref = IN_FRAME ? null : readDevicePref();
   syncCustomPalette();
   renderPaletteMenu();
   applyThemeState();
@@ -1268,6 +1382,7 @@ COLOR_KEYS.forEach(k => {
 });
 
 function openCustomModal(){
+  if (!overrideAllowed()) return;
   COLOR_KEYS.forEach(k => {
     const input = colorInputs[k];
     if (!input) return;
@@ -1301,7 +1416,7 @@ document.getElementById('customApply').addEventListener('click', () => {
   writeDevicePref(devicePref);
   syncCustomPalette();
   renderPaletteMenu();
-  applyColors(devicePref.colors);
+  applyThemeState();
   markPalette('custom');
   closeCustomModal();
 });
